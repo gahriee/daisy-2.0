@@ -109,7 +109,7 @@ export function BookingRequestDetail({
     request.status === "PENDING" &&
     (request.scope === "WHOLE_ROOM"
       ? detail.wholeRoomAvailableForDates
-      : availableBedsForDates.length > 0);
+      : availableBedsForDates.length >= request.partySize);
 
   return (
     <div className="grid min-w-0 gap-6">
@@ -307,7 +307,11 @@ export function BookingRequestDetail({
 
                 <Field
                   id="approve-rate"
-                  label="Confirmed nightly rate (PHP)"
+                  label={
+                    request.scope === "BED"
+                      ? "Confirmed nightly rate per head (PHP)"
+                      : "Confirmed nightly rate (PHP)"
+                  }
                   required
                 >
                   {(fieldProps) => (

@@ -26,6 +26,8 @@ import {
 } from "@/features/tenants/actions";
 import {
   CreateTenantSchema,
+  formatEmergencyContact,
+  parseEmergencyContact,
   UpdateTenantSchema,
   type AssignableBedOptionDto,
   type TenantAssignmentDto,
@@ -98,7 +100,11 @@ export function CreateTenantDialog({
           phone: readFormText(formData, "phone"),
           email: readFormText(formData, "email"),
           address: readFormText(formData, "address"),
-          emergencyContact: readFormText(formData, "emergencyContact"),
+          emergencyContact:
+            formatEmergencyContact(
+              readFormText(formData, "emergencyContactName"),
+              readFormText(formData, "emergencyContactPhone"),
+            ) ?? "",
         });
         if (!parsed.success) {
           return {
@@ -270,23 +276,40 @@ export function CreateTenantDialog({
           )}
         </Field>
 
-        <Field
-          id="create-tenant-emergency"
-          label="Emergency contact"
-          error={
-            state.status === "error"
-              ? state.fieldErrors.emergencyContact
-              : undefined
-          }
-        >
-          {(fieldProps) => (
-            <Input
-              {...fieldProps}
-              name="emergencyContact"
-              placeholder="Name and phone number"
-            />
-          )}
-        </Field>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field
+            id="create-tenant-emergency-name"
+            label="Emergency contact name"
+            error={
+              state.status === "error"
+                ? state.fieldErrors.emergencyContact
+                : undefined
+            }
+          >
+            {(fieldProps) => (
+              <Input
+                {...fieldProps}
+                name="emergencyContactName"
+                placeholder="e.g. Elena Santos (Mother)"
+              />
+            )}
+          </Field>
+
+          <Field
+            id="create-tenant-emergency-phone"
+            label="Emergency contact number"
+          >
+            {(fieldProps) => (
+              <Input
+                {...fieldProps}
+                type="tel"
+                inputMode="tel"
+                name="emergencyContactPhone"
+                placeholder="+63 917 000 0000"
+              />
+            )}
+          </Field>
+        </div>
 
         <div className="flex flex-wrap justify-end gap-2.5 pt-2">
           <Button variant="secondary" disabled={pending} onClick={onClose}>
@@ -330,13 +353,17 @@ export function EditTenantDialog({
       return;
     }
     const data = new FormData(formRef.current);
+    const nextEmergencyContact =
+      formatEmergencyContact(
+        String(data.get("emergencyContactName") ?? ""),
+        String(data.get("emergencyContactPhone") ?? ""),
+      ) ?? "";
     setDirty(
       String(data.get("fullName") ?? "") !== tenant.fullName ||
         String(data.get("phone") ?? "") !== (tenant.phone ?? "") ||
         String(data.get("email") ?? "") !== (tenant.email ?? "") ||
         String(data.get("address") ?? "") !== (tenant.address ?? "") ||
-        String(data.get("emergencyContact") ?? "") !==
-          (tenant.emergencyContact ?? ""),
+        nextEmergencyContact !== (tenant.emergencyContact ?? ""),
     );
   }
 
@@ -364,7 +391,11 @@ export function EditTenantDialog({
           phone: readFormText(formData, "phone"),
           email: readFormText(formData, "email"),
           address: readFormText(formData, "address"),
-          emergencyContact: readFormText(formData, "emergencyContact"),
+          emergencyContact:
+            formatEmergencyContact(
+              readFormText(formData, "emergencyContactName"),
+              readFormText(formData, "emergencyContactPhone"),
+            ) ?? "",
         });
         if (!parsed.success) {
           return {
@@ -517,15 +548,49 @@ export function EditTenantDialog({
             )}
           </Field>
 
-          <Field id="edit-tenant-emergency" label="Emergency contact">
-            {(fieldProps) => (
-              <Input
-                {...fieldProps}
-                name="emergencyContact"
-                defaultValue={tenant.emergencyContact ?? ""}
-              />
-            )}
-          </Field>
+          {(() => {
+            const parsedEmergency = parseEmergencyContact(
+              tenant.emergencyContact,
+            );
+            return (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field
+                  id="edit-tenant-emergency-name"
+                  label="Emergency contact name"
+                  error={
+                    state.status === "error"
+                      ? state.fieldErrors.emergencyContact
+                      : undefined
+                  }
+                >
+                  {(fieldProps) => (
+                    <Input
+                      {...fieldProps}
+                      name="emergencyContactName"
+                      defaultValue={parsedEmergency.name}
+                      placeholder="e.g. Elena Santos (Mother)"
+                    />
+                  )}
+                </Field>
+
+                <Field
+                  id="edit-tenant-emergency-phone"
+                  label="Emergency contact number"
+                >
+                  {(fieldProps) => (
+                    <Input
+                      {...fieldProps}
+                      type="tel"
+                      inputMode="tel"
+                      name="emergencyContactPhone"
+                      defaultValue={parsedEmergency.phone}
+                      placeholder="+63 917 000 0000"
+                    />
+                  )}
+                </Field>
+              </div>
+            );
+          })()}
 
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
             {dirty && (

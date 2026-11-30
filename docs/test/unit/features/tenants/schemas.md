@@ -1,10 +1,10 @@
 # Tenants, assignments, notes, contracts & sync contract validation schemas
 
 - Status: PASS
-- Last run: 2026-11-15 20:16:55 (UTC+8)
+- Last run: 2026-11-30 15:21:19 (UTC+8)
 - Runtime: Windows, Node 24.20.0, pnpm 12.18.0, Vitest 5.1.0
 - Command: `pnpm test:unit`
-- Result: 6 passed here (29 ms); suite 113 passed, 0 failed, 0 skipped across 28 files, 1.70 s.
+- Result: 7 passed here; suite 209 passed, 0 failed, 0 skipped across 47 files, 3.11 s.
 - Target file: [tests/unit/features/tenants/schemas.test.ts](../../../../tests/unit/features/tenants/schemas.test.ts) -> [src/features/tenants/schemas.ts](../../../../src/features/tenants/schemas.ts), [src/features/tenants/sync-contracts.ts](../../../../src/features/tenants/sync-contracts.ts)
 
 ## Verified criteria
@@ -23,3 +23,4 @@
 | 2026-11-13 22:01:22 | pnpm test:unit | 4 passed (suite: 66/66 across 17 files) | 19 ms (982 ms suite) |
 | 2026-11-14 11:23:30 | pnpm test:unit | 5 passed (suite: 109/109 across 27 files) | 26 ms (1.50 s suite) |
 | 2026-11-15 20:16:55 | pnpm test:unit | 6 passed (suite: 113/113 across 28 files) | 29 ms (1.70 s suite) |
+| 2026-11-30 15:21:19 | pnpm test:unit | 7 passed (suite: 209/209 across 47 files) | 3.11 s suite |

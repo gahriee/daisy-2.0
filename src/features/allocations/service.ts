@@ -195,6 +195,7 @@ export type CreateAllocationInput = {
   actorId?: string;
   roomId: string;
   bedId?: string;
+  bedCount?: number;
   transientReservationId?: string;
   maintenanceRequestId?: string;
   scope: AllocationScopeValue;
@@ -206,7 +207,7 @@ export type CreateAllocationInput = {
 };
 
 /**
- * Creates one (BED) or a room-wide set (WHOLE_ROOM) of active half-open [startDate, endDate)
+ * Creates one or more (BED) or a room-wide set (WHOLE_ROOM) of active half-open [startDate, endDate)
  * allocations under consistent resource locking and PostgreSQL btree_gist enforcement.
  */
 export async function createAllocationInTx(
@@ -216,6 +217,7 @@ export async function createAllocationInTx(
   const parsed = AllocationIntervalInputSchema.safeParse({
     roomId: input.roomId,
     bedId: input.bedId,
+    bedCount: input.bedCount,
     scope: input.scope,
     type: input.type,
     startDate: input.startDate,
@@ -277,8 +279,8 @@ export async function createAllocationInTx(
       activeBeds.map((bed) => bed.id),
     );
     targetBeds = activeBeds;
-  } else {
-    const bedId = data.bedId!;
+  } else if (data.bedId && (!data.bedCount || data.bedCount <= 1)) {
+    const bedId = data.bedId;
     await lockAllocationResources(tx, input.ownerUserId, [], [bedId]);
     const bed = await tx.bed.findFirst({
       where: {
@@ -294,6 +296,58 @@ export async function createAllocationInTx(
       );
     }
     targetBeds = [bed];
+  } else {
+    const neededCount = data.bedCount ?? 1;
+    const activeBeds = await tx.bed.findMany({
+      where: {
+        ownerUserId: input.ownerUserId,
+        roomId: data.roomId,
+        archivedAt: null,
+      },
+      orderBy: { id: "asc" },
+      select: { id: true, status: true, archivedAt: true },
+    });
+    if (activeBeds.length < neededCount) {
+      throw new PreconditionError(
+        `This room has ${activeBeds.length} active ${activeBeds.length === 1 ? "bed" : "beds"}, which is fewer than the ${neededCount} requested.`,
+      );
+    }
+    await lockAllocationResources(
+      tx,
+      input.ownerUserId,
+      [],
+      activeBeds.map((bed) => bed.id),
+    );
+    const activeOverlaps = await tx.allocation.findMany({
+      where: {
+        ownerUserId: input.ownerUserId,
+        bedId: { in: activeBeds.map((bed) => bed.id) },
+        status: "ACTIVE",
+        startDate: { lt: data.endDate },
+        endDate: { gt: data.startDate },
+      },
+      select: { bedId: true },
+    });
+    const blockedBedIds = new Set(activeOverlaps.map((row) => row.bedId));
+    const eligibleBeds = activeBeds.filter(
+      (bed) =>
+        (data.type === "MAINTENANCE_HOLD" || bed.status !== "MAINTENANCE") &&
+        !blockedBedIds.has(bed.id),
+    );
+    if (data.bedId) {
+      const preferredIdx = eligibleBeds.findIndex((b) => b.id === data.bedId);
+      if (preferredIdx === -1) {
+        throw new AllocationConflictError();
+      }
+      if (preferredIdx > 0) {
+        const [preferred] = eligibleBeds.splice(preferredIdx, 1);
+        if (preferred) eligibleBeds.unshift(preferred);
+      }
+    }
+    if (eligibleBeds.length < neededCount) {
+      throw new AllocationConflictError();
+    }
+    targetBeds = eligibleBeds.slice(0, neededCount);
   }
 
   for (const bed of targetBeds) {
@@ -324,7 +378,8 @@ export async function createAllocationInTx(
     throw new AllocationConflictError();
   }
 
-  const allocationGroupId = data.scope === "WHOLE_ROOM" ? randomUUID() : null;
+  const allocationGroupId =
+    data.scope === "WHOLE_ROOM" || targetBeds.length > 1 ? randomUUID() : null;
   const createdDtos: AllocationDto[] = [];
 
   for (const bed of targetBeds) {

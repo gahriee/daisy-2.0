@@ -10,8 +10,8 @@ const LIMIT_CONFIG: Record<
   { maximum: number; seconds: number }
 > = {
   "login-probe": { maximum: 60, seconds: 60 },
-  login: { maximum: 10, seconds: 900 },
-  "device-register": { maximum: 15, seconds: 900 },
+  login: { maximum: 10, seconds: 300 },
+  "device-register": { maximum: 15, seconds: 300 },
 };
 
 /**

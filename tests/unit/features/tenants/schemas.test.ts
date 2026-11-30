@@ -9,7 +9,9 @@ import {
   CreateTenantNoteSchema,
   CreateTenantSchema,
   DeleteTenantNoteSchema,
+  formatEmergencyContact,
   MoveOutTenantAssignmentSchema,
+  parseEmergencyContact,
   UpdateTenantSchema,
 } from "@/features/tenants/schemas";
 import {
@@ -36,6 +38,33 @@ describe("tenants, assignments, and sync contract schemas", () => {
     expect(parsed.phone).toBeNull();
     expect(parsed.email).toBe("maria@example.com");
     expect(parsed.emergencyContact).toBeNull();
+  });
+
+  it("formats and parses separated emergency contact name and number", () => {
+    expect(
+      formatEmergencyContact(" Elena Santos (Mother) ", " +63 917 810 2200 "),
+    ).toBe("Elena Santos (Mother) · +63 917 810 2200");
+    expect(formatEmergencyContact("Elena Santos", "")).toBe("Elena Santos");
+    expect(formatEmergencyContact("", "+63 917 810 2200")).toBe(
+      "+63 917 810 2200",
+    );
+    expect(formatEmergencyContact(" ", " ")).toBeNull();
+
+    expect(
+      parseEmergencyContact("Elena Santos (Mother) · +63 917 810 2200"),
+    ).toEqual({
+      name: "Elena Santos (Mother)",
+      phone: "+63 917 810 2200",
+    });
+    expect(parseEmergencyContact("+63 917 810 2200")).toEqual({
+      name: "",
+      phone: "+63 917 810 2200",
+    });
+    expect(parseEmergencyContact("Elena Santos")).toEqual({
+      name: "Elena Santos",
+      phone: "",
+    });
+    expect(parseEmergencyContact(null)).toEqual({ name: "", phone: "" });
   });
 
   it("enforces startDateManila < endDateManila for tenant assignments", () => {

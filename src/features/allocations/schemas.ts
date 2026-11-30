@@ -39,6 +39,7 @@ export const AllocationIntervalInputSchema = z
   .object({
     roomId: z.string().uuid("Select a valid room."),
     bedId: z.string().uuid("Select a valid bed.").optional(),
+    bedCount: z.number().int().min(1).max(20).optional(),
     scope: z.enum(ALLOCATION_SCOPES).default("BED"),
     type: z.enum(ALLOCATION_TYPES),
     startDate: z.date(),
@@ -54,10 +55,16 @@ export const AllocationIntervalInputSchema = z
     message: "End date must be after start date.",
     path: ["endDate"],
   })
-  .refine((value) => value.scope === "WHOLE_ROOM" || Boolean(value.bedId), {
-    message: "Single-bed allocations require a bed ID.",
-    path: ["bedId"],
-  });
+  .refine(
+    (value) =>
+      value.scope === "WHOLE_ROOM" ||
+      Boolean(value.bedId) ||
+      (value.bedCount !== undefined && value.bedCount >= 1),
+    {
+      message: "Single-bed allocations require a bed ID or bed count.",
+      path: ["bedId"],
+    },
+  );
 
 export type AllocationDto = {
   id: string;

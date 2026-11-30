@@ -34,6 +34,7 @@ import {
   restoreTenantAction,
 } from "@/features/tenants/actions";
 import {
+  parseEmergencyContact,
   TENANT_ASSIGNMENT_STATUS_LABELS,
   type TenantAssignmentDto,
   type TenantAssignmentStatusValue,
@@ -379,14 +380,31 @@ export function TenantDetailWorkspace({
                       {tenant.address ?? "Not provided"}
                     </dd>
                   </div>
-                  <div className="grid gap-1 sm:col-span-2">
-                    <dt className="text-xs font-medium text-muted-foreground">
-                      Emergency contact
-                    </dt>
-                    <dd className="text-foreground">
-                      {tenant.emergencyContact ?? "Not provided"}
-                    </dd>
-                  </div>
+                  {(() => {
+                    const emergency = parseEmergencyContact(
+                      tenant.emergencyContact,
+                    );
+                    return (
+                      <>
+                        <div className="grid gap-1">
+                          <dt className="text-xs font-medium text-muted-foreground">
+                            Emergency contact name
+                          </dt>
+                          <dd className="text-foreground">
+                            {emergency.name || "Not provided"}
+                          </dd>
+                        </div>
+                        <div className="grid gap-1">
+                          <dt className="text-xs font-medium text-muted-foreground">
+                            Emergency contact number
+                          </dt>
+                          <dd className="text-foreground tabular-nums">
+                            {emergency.phone || "Not provided"}
+                          </dd>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </dl>
               </Card>
 

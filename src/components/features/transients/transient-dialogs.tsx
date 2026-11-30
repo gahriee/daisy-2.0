@@ -317,12 +317,14 @@ export function CreateTransientReservationDialog({
         !vault.online ||
         (vault.vaultUnlocked && Boolean(vault.deviceId));
 
+      const selectedScope = selectedRoom?.transientScope ?? "BED";
+
       if (useOfflineBridge) {
         const parsed = CreateTransientReservationSyncPayloadSchema.safeParse({
           guestId,
           roomId,
           bedId: null,
-          scope: "WHOLE_ROOM",
+          scope: selectedScope,
           checkInDateManila: checkInDate,
           checkOutDateManila: checkOutDate,
           partySize,
@@ -351,7 +353,10 @@ export function CreateTransientReservationDialog({
             parsed.data.dailyRateOverride ??
             selectedRoom?.resolvedDailyRate ??
             "0.00";
-          const totalCentavos = parseMoneyDecimal(rateStr) * BigInt(stayNights);
+          const totalCentavos =
+            parseMoneyDecimal(rateStr) *
+            BigInt(stayNights) *
+            BigInt(selectedScope === "BED" ? parsed.data.partySize : 1);
 
           const res = await submitOfflineCapableMutation({
             type: "transient_reservation.create",
@@ -368,7 +373,7 @@ export function CreateTransientReservationDialog({
               roomNumber: selectedRoom?.number ?? "—",
               bedId: null,
               bedNumber: null,
-              scope: "WHOLE_ROOM",
+              scope: selectedScope,
               checkInDateManila: parsed.data.checkInDateManila,
               checkOutDateManila: parsed.data.checkOutDateManila,
               nights: stayNights,
@@ -451,7 +456,11 @@ export function CreateTransientReservationDialog({
       description="Reserves the room across your chosen check-in and check-out times."
     >
       <form action={submitAction} className="grid gap-4">
-        <input type="hidden" name="scope" value="WHOLE_ROOM" />
+        <input
+          type="hidden"
+          name="scope"
+          value={selectedRoom?.transientScope ?? "BED"}
+        />
         <input type="hidden" name="bedId" value="" />
         {state.status === "error" && (
           <Alert tone="danger" role="alert">
@@ -495,8 +504,11 @@ export function CreateTransientReservationDialog({
                 )}
                 {eligibleRooms.map((room) => (
                   <option key={room.id} value={room.id}>
-                    Room {room.number} —{" "}
-                    {formatPhpCurrency(room.resolvedDailyRate ?? "0")} / night
+                    {room.number} —{" "}
+                    {formatPhpCurrency(room.resolvedDailyRate ?? "0")}{" "}
+                    {room.transientScope === "WHOLE_ROOM"
+                      ? "/ night"
+                      : "/ head / night"}
                   </option>
                 ))}
               </Select>
@@ -540,10 +552,14 @@ export function CreateTransientReservationDialog({
 
           <Field
             id="stay-rate"
-            label="Nightly rate override"
+            label={
+              (selectedRoom?.transientScope ?? "BED") === "BED"
+                ? "Nightly rate per head override"
+                : "Nightly rate override"
+            }
             {...(selectedRoom?.resolvedDailyRate
               ? {
-                  description: `Default: ${formatPhpCurrency(selectedRoom.resolvedDailyRate)}`,
+                  description: `Default: ${formatPhpCurrency(selectedRoom.resolvedDailyRate)}${(selectedRoom?.transientScope ?? "BED") === "BED" ? " / head" : ""}`,
                 }
               : {})}
           >

@@ -163,29 +163,26 @@ export function PublicBookingRequestClient({
   }, [draftCheckIn, draftCheckOut]);
 
   const effectiveNights = draftNights > 0 ? draftNights : availability.nights;
+  const isPerHead = room.scope === "BED";
   const effectiveTotalAmount = useMemo(() => {
-    if (
-      draftCheckIn === availability.checkInDateManila &&
-      draftCheckOut === availability.checkOutDateManila
-    ) {
-      return room.indicativeTotalAmount;
-    }
     try {
       const rateCentavos = parseMoneyDecimal(room.dailyRate);
       return formatMoneyDecimal(
-        computeTransientStayTotalCentavos(rateCentavos, effectiveNights),
+        computeTransientStayTotalCentavos(
+          rateCentavos,
+          effectiveNights,
+          isPerHead ? totalGuests : 1,
+        ),
       );
     } catch {
       return room.indicativeTotalAmount;
     }
   }, [
-    draftCheckIn,
-    draftCheckOut,
-    availability.checkInDateManila,
-    availability.checkOutDateManila,
     room.dailyRate,
     room.indicativeTotalAmount,
     effectiveNights,
+    isPerHead,
+    totalGuests,
   ]);
 
   const syncedQuery = useMemo(
@@ -1119,8 +1116,9 @@ export function PublicBookingRequestClient({
               <div className="mt-4 border-t border-border pt-4">
                 <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
                   <span>
-                    {formatPhpCurrency(room.dailyRate)} x {effectiveNights}{" "}
-                    {effectiveNights === 1 ? "night" : "nights"}
+                    {isPerHead
+                      ? `${formatPhpCurrency(room.dailyRate)} × ${totalGuests} ${totalGuests === 1 ? "guest" : "guests"} × ${effectiveNights} ${effectiveNights === 1 ? "night" : "nights"}`
+                      : `${formatPhpCurrency(room.dailyRate)} × ${effectiveNights} ${effectiveNights === 1 ? "night" : "nights"}`}
                   </span>
                   <span className="tabular-nums">
                     {formatPhpCurrency(effectiveTotalAmount)}

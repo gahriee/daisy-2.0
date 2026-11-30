@@ -51,6 +51,12 @@ describe("transients stay calculations", () => {
     const total = computeTransientStayTotalCentavos(BigInt(85050), 3);
     expect(total).toBe(BigInt(255150));
     expect(formatCentavos(total)).toBe("2551.50");
+    expect(computeTransientStayTotalCentavos(BigInt(25000), 2, 3)).toBe(
+      BigInt(150000),
+    );
     expect(computeTransientStayTotalCentavos(BigInt(85050), 0)).toBe(BigInt(0));
+    expect(computeTransientStayTotalCentavos(BigInt(85050), 2, 0)).toBe(
+      BigInt(0),
+    );
   });
 });

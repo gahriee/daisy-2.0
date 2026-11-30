@@ -59,6 +59,40 @@ const manilaDateSchema = z
   .trim()
   .refine((val) => isValidManilaDate(val), "Select a valid calendar date.");
 
+const EMERGENCY_CONTACT_SEPARATOR = " · ";
+
+export function formatEmergencyContact(
+  name: string | null | undefined,
+  phone: string | null | undefined,
+): string | null {
+  const cleanName = (name ?? "").trim();
+  const cleanPhone = (phone ?? "").trim();
+  if (cleanName && cleanPhone) {
+    return `${cleanName}${EMERGENCY_CONTACT_SEPARATOR}${cleanPhone}`;
+  }
+  return cleanName || cleanPhone || null;
+}
+
+export function parseEmergencyContact(value: string | null | undefined): {
+  name: string;
+  phone: string;
+} {
+  const trimmed = (value ?? "").trim();
+  if (!trimmed) {
+    return { name: "", phone: "" };
+  }
+  const sepMatch = /\s*(?:·|\|)\s*/.exec(trimmed);
+  if (sepMatch && sepMatch.index !== undefined) {
+    const left = trimmed.slice(0, sepMatch.index).trim();
+    const right = trimmed.slice(sepMatch.index + sepMatch[0].length).trim();
+    return { name: left, phone: right };
+  }
+  if (/^[+\d()\s-]{7,}$/.test(trimmed)) {
+    return { name: "", phone: trimmed };
+  }
+  return { name: trimmed, phone: "" };
+}
+
 const tenantProfileFields = {
   fullName: z
     .string()

@@ -73,7 +73,7 @@ describe("public booking presentation helpers", () => {
     expect(formatStayTime("invalid")).toBe("");
 
     expect(getScopeLabel("WHOLE_ROOM")).toBe("Private room");
-    expect(getScopeLabel("BED")).toBe("Shared room (1 guest per bed)");
+    expect(getScopeLabel("BED")).toBe("Bed space (per head)");
     expect(getGuestSexLabel("MALE")).toBe("Male");
     expect(getGuestSexLabel("FEMALE")).toBe("Female");
 
@@ -149,13 +149,13 @@ describe("public booking presentation helpers", () => {
 
     expect(
       getRoomAvailabilityStatus(
-        makeRoom({ scope: "BED", capacity: 1, availableUnitsForRange: 2 }),
-        1,
+        makeRoom({ scope: "BED", capacity: 2, availableUnitsForRange: 2 }),
+        2,
       ),
     ).toEqual({
       available: true,
       label: "Available",
-      detail: "2 beds open",
+      detail: "2 bed spaces open",
       tone: "success",
     });
 
@@ -166,10 +166,15 @@ describe("public booking presentation helpers", () => {
       tone: "warning",
     });
 
-    expect(getRoomAvailabilityStatus(makeRoom({ scope: "BED" }), 2)).toEqual({
+    expect(
+      getRoomAvailabilityStatus(
+        makeRoom({ scope: "BED", capacity: 4, availableUnitsForRange: 1 }),
+        2,
+      ),
+    ).toEqual({
       available: false,
-      label: "1 guest per bed",
-      detail: "Shared bed spaces accept 1 guest per booking request.",
+      label: "Only 1 bed open",
+      detail: "Only 1 bed space is open on your chosen dates.",
       tone: "warning",
     });
 

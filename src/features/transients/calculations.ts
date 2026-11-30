@@ -58,16 +58,25 @@ export function resolveTransientDailyRateCentavos(input: {
 }
 
 /**
- * Computes exact total indicative or booked amount in centavos for `nights`.
+ * Computes exact total indicative or booked amount in centavos for `nights`
+ * and `partySize` (defaults to 1 for whole-room stays; pass guest count for
+ * per-head bed-space stays).
  */
 export function computeTransientStayTotalCentavos(
   dailyRateCentavos: bigint,
   nights: number,
+  partySize = 1,
 ): bigint {
-  if (!Number.isInteger(nights) || nights <= 0 || dailyRateCentavos < ZERO) {
+  if (
+    !Number.isInteger(nights) ||
+    nights <= 0 ||
+    !Number.isInteger(partySize) ||
+    partySize <= 0 ||
+    dailyRateCentavos < ZERO
+  ) {
     return ZERO;
   }
-  return dailyRateCentavos * BigInt(nights);
+  return dailyRateCentavos * BigInt(nights) * BigInt(partySize);
 }
 
 export function formatCentavos(centavos: bigint): string {

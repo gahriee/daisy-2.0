@@ -55,7 +55,7 @@ export const ALLOCATION_SCOPES = ["BED", "WHOLE_ROOM"] as const;
 export type AllocationScopeValue = (typeof ALLOCATION_SCOPES)[number];
 
 export const ALLOCATION_SCOPE_LABELS: Record<AllocationScopeValue, string> = {
-  BED: "Per bed",
+  BED: "Bed space (per head)",
   WHOLE_ROOM: "Whole room",
 };
 
@@ -242,13 +242,6 @@ function enforceTransientReservationConstraints(
       code: z.ZodIssueCode.custom,
       message: "Check-out date must be after check-in date.",
       path: ["checkOutDateManila"],
-    });
-  }
-  if (value.scope === "BED" && !value.bedId) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Select a specific bed for a per-bed stay.",
-      path: ["bedId"],
     });
   }
   if (value.scope === "WHOLE_ROOM" && value.bedId) {

@@ -41,16 +41,16 @@ describe("transients Zod schemas and sync contracts", () => {
   });
 
   it("enforces BED vs WHOLE_ROOM scope and check-out ordering on reservations", () => {
-    const missingBed = CreateTransientReservationSchema.safeParse({
+    const autoAssignedBed = CreateTransientReservationSchema.safeParse({
       guestId: GUEST_ID,
       roomId: ROOM_ID,
       bedId: null,
       scope: "BED",
       checkInDateManila: "2026-11-15",
       checkOutDateManila: "2026-11-17",
-      partySize: 1,
+      partySize: 2,
     });
-    expect(missingBed.success).toBe(false);
+    expect(autoAssignedBed.success).toBe(true);
 
     const bedWithWholeRoom = CreateTransientReservationSchema.safeParse({
       guestId: GUEST_ID,

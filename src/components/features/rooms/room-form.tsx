@@ -325,11 +325,13 @@ export function RoomForm({
 
                 <Field
                   id={isTransient ? "room-daily-rate" : "room-monthly-rate"}
-                  label={isTransient ? "Daily rate (₱)" : "Monthly rate (₱)"}
+                  label={
+                    isTransient ? "Daily rate per head (₱)" : "Monthly rate (₱)"
+                  }
                   required
                   description={
                     isTransient
-                      ? "Price per night for this room."
+                      ? "Price per head per night (bed space)."
                       : "Monthly rent for this room."
                   }
                   error={

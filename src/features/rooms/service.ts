@@ -403,6 +403,9 @@ export async function createRoom(
           baseMonthlyRate: resolvedMonthlyRate,
           transientDailyRate: resolvedDailyRate,
           isTransientPublished: publishToPublic,
+          ...(input.building === "TRANSIENT"
+            ? { transientScope: "BED" as const }
+            : {}),
           summary: input.summary,
         },
         select: roomSummarySelect,
@@ -1549,6 +1552,7 @@ export async function syncRoomUnitBed(
         id: true,
         building: true,
         title: true,
+        capacity: true,
         baseMonthlyRate: true,
         transientDailyRate: true,
         archivedAt: true,
@@ -1577,6 +1581,85 @@ export async function syncRoomUnitBed(
         dailyRate: true,
       },
     });
+
+    if (room.building === "TRANSIENT") {
+      const targetBedCount = Math.max(1, room.capacity);
+      const existingNumbers = new Set(activeBeds.map((b) => b.number));
+      let firstBedId = activeBeds[0]?.id ?? null;
+
+      for (let i = 1; i <= targetBedCount; i++) {
+        if (
+          activeBeds.length + (i - 1) >= targetBedCount &&
+          existingNumbers.size >= targetBedCount
+        ) {
+          break;
+        }
+        if (existingNumbers.size >= targetBedCount) break;
+        const bedNumber = `Bed ${i}`;
+        if (existingNumbers.has(bedNumber)) continue;
+        const created = await tx.bed.create({
+          data: {
+            ownerUserId,
+            roomId: room.id,
+            version: 1,
+            number: bedNumber,
+            label: `Head ${i}`,
+            monthlyRate: null,
+            dailyRate,
+            status: "AVAILABLE",
+          },
+          select: {
+            id: true,
+            roomId: true,
+            version: true,
+            number: true,
+            label: true,
+            monthlyRate: true,
+            dailyRate: true,
+            status: true,
+            archivedAt: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        });
+        existingNumbers.add(bedNumber);
+        if (!firstBedId) firstBedId = created.id;
+        const dto = toBedDto(created);
+        const sequence = await allocateSyncSequence(tx, ownerUserId);
+        await writeAuditEntry(tx, {
+          ownerUserId,
+          sequence,
+          area: "rooms",
+          action: "bed.created",
+          actorType: "owner",
+          actorId: ownerUserId,
+          entityType: "bed",
+          entityId: dto.id,
+          metadata: { roomId: dto.roomId, version: dto.version },
+        });
+        await appendChangeFeed(tx, {
+          ownerUserId,
+          sequence,
+          entityType: "bed",
+          entityId: dto.id,
+          version: dto.version,
+          operation: "upsert",
+          payload: dto,
+        });
+      }
+
+      if (activeBeds.length > 0) {
+        await tx.bed.updateMany({
+          where: {
+            ownerUserId,
+            roomId: room.id,
+            archivedAt: null,
+          },
+          data: { dailyRate },
+        });
+      }
+      return firstBedId;
+    }
 
     if (activeBeds.length === 0) {
       const archivedBed = await tx.bed.findFirst({

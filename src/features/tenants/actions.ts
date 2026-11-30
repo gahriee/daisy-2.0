@@ -11,6 +11,7 @@ import {
   CreateTenantNoteSchema,
   CreateTenantSchema,
   DeleteTenantNoteSchema,
+  formatEmergencyContact,
   MoveOutTenantAssignmentSchema,
   UpdateTenantSchema,
   type TenantContractDto,
@@ -114,7 +115,14 @@ export async function createTenantAction(
       phone: readStr(formData, "phone"),
       email: readStr(formData, "email"),
       address: readStr(formData, "address"),
-      emergencyContact: readStr(formData, "emergencyContact"),
+      emergencyContact:
+        formData.has("emergencyContactName") ||
+        formData.has("emergencyContactPhone")
+          ? (formatEmergencyContact(
+              readStr(formData, "emergencyContactName"),
+              readStr(formData, "emergencyContactPhone"),
+            ) ?? "")
+          : readStr(formData, "emergencyContact"),
       ...(formData.has("notes") ? { notes: readStr(formData, "notes") } : {}),
     });
     if (!parsed.success) {
@@ -149,7 +157,14 @@ export async function updateTenantAction(
       phone: readStr(formData, "phone"),
       email: readStr(formData, "email"),
       address: readStr(formData, "address"),
-      emergencyContact: readStr(formData, "emergencyContact"),
+      emergencyContact:
+        formData.has("emergencyContactName") ||
+        formData.has("emergencyContactPhone")
+          ? (formatEmergencyContact(
+              readStr(formData, "emergencyContactName"),
+              readStr(formData, "emergencyContactPhone"),
+            ) ?? "")
+          : readStr(formData, "emergencyContact"),
       ...(formData.has("notes") ? { notes: readStr(formData, "notes") } : {}),
     });
     if (!parsed.success) {

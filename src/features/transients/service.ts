@@ -1309,12 +1309,7 @@ export async function createTransientReservationInTx(
   if (nights < 1) {
     throw new ValidationError("Check-out date must be after check-in date.");
   }
-  if (input.scope === "BED" && input.partySize > 1) {
-    throw new ValidationError(
-      "Per-bed stays accommodate 1 guest per bed; choose Whole room for groups.",
-    );
-  }
-  if (input.scope === "WHOLE_ROOM" && input.partySize > room.capacity) {
+  if (input.partySize > room.capacity) {
     throw new ValidationError(
       `Party size (${input.partySize}) exceeds Room capacity (${room.capacity}).`,
     );
@@ -1333,6 +1328,7 @@ export async function createTransientReservationInTx(
   const totalCentavos = computeTransientStayTotalCentavos(
     dailyRateCentavos,
     nights,
+    input.scope === "BED" ? input.partySize : 1,
   );
 
   const { startUtc, endUtc } = computeTransientStayUtcBounds({
@@ -1383,6 +1379,7 @@ export async function createTransientReservationInTx(
     actorId: actor.actorId,
     roomId: room.id,
     ...(input.bedId ? { bedId: input.bedId } : {}),
+    ...(input.scope === "BED" ? { bedCount: input.partySize } : {}),
     transientReservationId: reservationId,
     scope: input.scope,
     type: "TRANSIENT_RESERVATION",
@@ -1392,10 +1389,17 @@ export async function createTransientReservationInTx(
   });
 
   const allocationGroupId = allocations[0]?.allocationGroupId ?? null;
-  if (allocationGroupId) {
+  const assignedBedId =
+    input.scope === "BED" ? (allocations[0]?.bedId ?? input.bedId) : null;
+  if (allocationGroupId || (assignedBedId && assignedBedId !== input.bedId)) {
     await tx.transientReservation.update({
       where: { id: reservationId },
-      data: { allocationGroupId },
+      data: {
+        ...(allocationGroupId ? { allocationGroupId } : {}),
+        ...(assignedBedId && assignedBedId !== input.bedId
+          ? { bedId: assignedBedId }
+          : {}),
+      },
       select: { id: true },
     });
   }
@@ -2033,12 +2037,6 @@ export async function approveBookingRequest(
       if (request.version !== input.expectedVersion) {
         throw new ConflictError(
           "This booking request changed since you loaded it. Reload and review before approving.",
-        );
-      }
-
-      if (request.scope === "BED" && !input.bedId) {
-        throw new ValidationError(
-          "Select an available bed before approving a per-bed booking request.",
         );
       }
 

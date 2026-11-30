@@ -74,9 +74,7 @@ export function formatStayTime(hhmm: string): string {
 }
 
 export function getScopeLabel(scope: AllocationScopeValue): string {
-  return scope === "WHOLE_ROOM"
-    ? "Private room"
-    : "Shared room (1 guest per bed)";
+  return scope === "WHOLE_ROOM" ? "Private room" : "Bed space (per head)";
 }
 
 export function getGuestSexLabel(sex: GuestSexValue): string {
@@ -174,7 +172,7 @@ export function getRoomAvailabilityStatus(
     };
   }
 
-  if (room.scope === "WHOLE_ROOM" && requestedGuests > room.capacity) {
+  if (requestedGuests > room.capacity) {
     const unit = room.capacity === 1 ? "guest" : "guests";
     return {
       available: false,
@@ -184,11 +182,12 @@ export function getRoomAvailabilityStatus(
     };
   }
 
-  if (room.scope === "BED" && requestedGuests > 1) {
+  if (room.scope === "BED" && room.availableUnitsForRange < requestedGuests) {
+    const unit = room.availableUnitsForRange === 1 ? "bed" : "beds";
     return {
       available: false,
-      label: "1 guest per bed",
-      detail: "Shared bed spaces accept 1 guest per booking request.",
+      label: `Only ${room.availableUnitsForRange} ${unit} open`,
+      detail: `Only ${room.availableUnitsForRange} bed ${room.availableUnitsForRange === 1 ? "space is" : "spaces are"} open on your chosen dates.`,
       tone: "warning",
     };
   }
@@ -198,7 +197,7 @@ export function getRoomAvailabilityStatus(
     label: "Available",
     detail:
       room.scope === "BED"
-        ? `${room.availableUnitsForRange} ${room.availableUnitsForRange === 1 ? "bed" : "beds"} open`
+        ? `${room.availableUnitsForRange} ${room.availableUnitsForRange === 1 ? "bed space" : "bed spaces"} open`
         : "Open for these dates",
     tone: "success",
   };

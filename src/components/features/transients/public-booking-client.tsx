@@ -26,6 +26,7 @@ import {
   StayAnywhereShowcase,
 } from "@/components/features/transients/public-booking-sections";
 import { DaisyBrand } from "@/components/layout/daisy-brand";
+import { computeTransientStayTotalCentavos } from "@/features/transients/calculations";
 import {
   buildPublicStayQueryString,
   buildRoomGallerySlides,
@@ -51,7 +52,11 @@ import {
   EmptyStateTitle,
 } from "@/components/ui/empty-state";
 import { formatManilaDate } from "@/lib/dates";
-import { formatPhpCurrency } from "@/lib/money";
+import {
+  formatMoneyDecimal,
+  formatPhpCurrency,
+  parseMoneyDecimal,
+} from "@/lib/money";
 import { cn } from "@/lib/cn";
 
 type PublicBookingClientProps = {
@@ -1002,6 +1007,20 @@ function RoomStorefrontCard({
       ? `${slides.length} ${slides.length === 1 ? "photo" : "photos"}`
       : "No photos yet";
 
+  const isPerHead = room.scope === "BED";
+  let displayTotalAmount = room.indicativeTotalAmount;
+  try {
+    displayTotalAmount = formatMoneyDecimal(
+      computeTransientStayTotalCentavos(
+        parseMoneyDecimal(room.dailyRate),
+        nights,
+        isPerHead ? requestedGuests : 1,
+      ),
+    );
+  } catch {
+    displayTotalAmount = room.indicativeTotalAmount;
+  }
+
   return (
     <article
       className={cn(
@@ -1122,14 +1141,17 @@ function RoomStorefrontCard({
         <div className="mt-auto pt-2.5">
           <p className="text-sm text-foreground">
             <span className="text-base font-semibold tabular-nums">
-              {formatPhpCurrency(room.indicativeTotalAmount)}
+              {formatPhpCurrency(displayTotalAmount)}
             </span>{" "}
             <span className="text-muted-foreground">
-              for {nights} {nights === 1 ? "night" : "nights"}
+              {isPerHead
+                ? `for ${requestedGuests} ${requestedGuests === 1 ? "guest" : "guests"} · ${nights} ${nights === 1 ? "night" : "nights"}`
+                : `for ${nights} ${nights === 1 ? "night" : "nights"}`}
             </span>
           </p>
           <p className="text-xs text-muted-foreground tabular-nums">
-            {formatPhpCurrency(room.dailyRate)} per night
+            {formatPhpCurrency(room.dailyRate)}{" "}
+            {isPerHead ? "per head / night" : "per night"}
           </p>
         </div>
 

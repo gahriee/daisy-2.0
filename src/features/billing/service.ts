@@ -1635,6 +1635,7 @@ export async function createTransientStayInvoiceInTx(
       startDate: true,
       endDate: true,
       nights: true,
+      partySize: true,
       dailyRate: true,
       totalAmount: true,
       guest: { select: { fullName: true } },
@@ -1683,11 +1684,17 @@ export async function createTransientStayInvoiceInTx(
 
   const dailyRateStr = decimalToString(reservation.dailyRate);
   const totalAmountStr = decimalToString(reservation.totalAmount);
-  const quantityStr = `${reservation.nights}.00`;
+  const billableUnits =
+    reservation.scope === "BED"
+      ? reservation.nights * reservation.partySize
+      : reservation.nights;
+  const quantityStr = `${billableUnits}.00`;
   const scopeLabel =
     reservation.scope === "WHOLE_ROOM"
-      ? `Room ${reservation.room.title} (Whole room)`
-      : `Room ${reservation.room.title} (Bed ${reservation.bed?.number ?? "—"})`;
+      ? `${reservation.room.title} (Whole room)`
+      : `${reservation.room.title} (${reservation.partySize} ${
+          reservation.partySize === 1 ? "guest" : "guests"
+        } · per head)`;
   const description = `Transient stay: ${scopeLabel}, ${reservation.nights} ${
     reservation.nights === 1 ? "night" : "nights"
   } (${reservation.checkInDateManila} to ${reservation.checkOutDateManila})`;

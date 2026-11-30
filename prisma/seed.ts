@@ -171,17 +171,21 @@ async function main(): Promise<void> {
     async function ensureRoomWithUnit(input: {
       building: "BOARDING" | "TRANSIENT";
       number: string;
+      publishedTitle?: string;
       floor: string;
       baseMonthlyRate: string | null;
       transientDailyRate: string | null;
       notes: string;
       capacity?: number;
     }) {
+      const lookupTitles = input.publishedTitle
+        ? [input.number, input.publishedTitle]
+        : [input.number];
       let existing = await db.room.findFirst({
         where: {
           ownerUserId,
           building: input.building,
-          title: input.number,
+          title: { in: lookupTitles },
           archivedAt: null,
         },
         select: {
@@ -344,6 +348,7 @@ async function main(): Promise<void> {
     const room202 = await ensureRoomWithUnit({
       building: "TRANSIENT",
       number: "202",
+      publishedTitle: "Room 202 — Courtyard Studio Suite",
       floor: "2nd Floor",
       baseMonthlyRate: null,
       transientDailyRate: "1250.00",
@@ -402,6 +407,7 @@ async function main(): Promise<void> {
     const room203 = await ensureRoomWithUnit({
       building: "TRANSIENT",
       number: "203",
+      publishedTitle: "Room 203 — Balcony Suite",
       floor: "2nd Floor",
       baseMonthlyRate: null,
       transientDailyRate: "1350.00",
@@ -460,6 +466,7 @@ async function main(): Promise<void> {
     const room301 = await ensureRoomWithUnit({
       building: "TRANSIENT",
       number: "301",
+      publishedTitle: "Room 301 — Garden View Family Loft",
       floor: "3rd Floor",
       baseMonthlyRate: null,
       transientDailyRate: "2200.00",
@@ -526,6 +533,7 @@ async function main(): Promise<void> {
     const room302 = await ensureRoomWithUnit({
       building: "TRANSIENT",
       number: "302",
+      publishedTitle: "Room 302 — Executive Corner Suite",
       floor: "3rd Floor",
       baseMonthlyRate: null,
       transientDailyRate: "1550.00",
@@ -717,13 +725,13 @@ async function main(): Promise<void> {
           {
             itemType: "RENT",
             description: "Monthly room rent (Room 101)",
-            quantity: "1.00",
+            quantity: "1",
             unitAmount: "4500.00",
           },
           {
             itemType: "UTILITY",
             description: "Electricity and water sub-meter",
-            quantity: "1.00",
+            quantity: "1",
             unitAmount: "450.00",
           },
         ],
@@ -757,13 +765,13 @@ async function main(): Promise<void> {
           {
             itemType: "RENT",
             description: "Monthly room rent (Room 102)",
-            quantity: "1.00",
+            quantity: "1",
             unitAmount: "4500.00",
           },
           {
             itemType: "UTILITY",
             description: "Electricity and water sub-meter",
-            quantity: "1.00",
+            quantity: "1",
             unitAmount: "380.00",
           },
         ],
@@ -805,7 +813,7 @@ async function main(): Promise<void> {
           {
             itemType: "RENT",
             description: "Monthly room rent (Room 201)",
-            quantity: "1.00",
+            quantity: "1",
             unitAmount: "6500.00",
           },
         ],
@@ -823,7 +831,7 @@ async function main(): Promise<void> {
           {
             itemType: "UTILITY",
             description: "Room 201 aircon sub-meter reading (48 kWh)",
-            quantity: "48.00",
+            quantity: "48",
             unitAmount: "15.00",
           },
         ],

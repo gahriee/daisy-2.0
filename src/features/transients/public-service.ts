@@ -310,7 +310,8 @@ export async function getPublicPublishedAvailability(
     const isAvailableForRequestedStay =
       scope === "WHOLE_ROOM"
         ? availableUnitsForRange === 1 && query.guests <= room.capacity
-        : availableUnitsForRange >= 1 && query.guests <= 1;
+        : availableUnitsForRange >= query.guests &&
+          query.guests <= room.capacity;
 
     const { previewPhoto, galleryPhotos } = splitRoomPhotoDtos(room.photos, {
       publicRoute: true,
@@ -321,12 +322,16 @@ export async function getPublicPublishedAvailability(
       title: room.title,
       description: room.summary ?? null,
       scope,
-      capacity: scope === "WHOLE_ROOM" ? room.capacity : 1,
+      capacity: room.capacity,
       availableUnitsForRange,
       isAvailableForRequestedStay,
       dailyRate: formatMoneyDecimal(rateCentavos),
       indicativeTotalAmount: formatMoneyDecimal(
-        computeTransientStayTotalCentavos(rateCentavos, nights),
+        computeTransientStayTotalCentavos(
+          rateCentavos,
+          nights,
+          scope === "BED" ? query.guests : 1,
+        ),
       ),
       previewImageUrl: previewPhoto?.url ?? null,
       galleryImages: galleryPhotos.map((photo) => ({
@@ -693,15 +698,10 @@ export async function submitPublicBookingRequestWithMeta(
       const allowedScope: AllocationScopeValue = room.transientScope ?? "BED";
       if (input.scope !== allowedScope) {
         throw new ValidationError(
-          `This room accepts ${allowedScope === "WHOLE_ROOM" ? "whole-room" : "per-bed"} requests only.`,
+          `This room accepts ${allowedScope === "WHOLE_ROOM" ? "whole-room" : "per-head bed space"} requests only.`,
         );
       }
-      if (allowedScope === "BED" && input.partySize > 1) {
-        throw new ValidationError(
-          "Per-bed requests accommodate 1 guest; choose a whole-room option for groups.",
-        );
-      }
-      if (allowedScope === "WHOLE_ROOM" && input.partySize > room.capacity) {
+      if (input.partySize > room.capacity) {
         throw new ValidationError(
           `Party size exceeds this room's capacity (${room.capacity}).`,
         );
@@ -741,16 +741,19 @@ export async function submitPublicBookingRequestWithMeta(
       const isAvailable =
         allowedScope === "WHOLE_ROOM"
           ? room.beds.length > 0 && freeBedsCount === room.beds.length
-          : freeBedsCount >= 1;
+          : freeBedsCount >= input.partySize;
       if (!isAvailable) {
         throw new ConflictError(
-          "This room is no longer available for your chosen dates.",
+          allowedScope === "BED" && freeBedsCount > 0
+            ? `Only ${freeBedsCount} bed ${freeBedsCount === 1 ? "space is" : "spaces are"} open for your chosen dates.`
+            : "This room is no longer available for your chosen dates.",
         );
       }
 
       const totalCentavos = computeTransientStayTotalCentavos(
         rateCentavos,
         nights,
+        allowedScope === "BED" ? input.partySize : 1,
       );
       const quotedDailyRateStr = formatMoneyDecimal(rateCentavos);
       const quotedTotalAmountStr = formatMoneyDecimal(totalCentavos);
