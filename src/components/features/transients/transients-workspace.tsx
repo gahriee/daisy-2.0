@@ -12,8 +12,11 @@ import {
 } from "@/components/features/offline/offline-vault-unlock";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonClasses } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import {
+  ActionButtonGroup,
+  Button,
+  buttonClasses,
+} from "@/components/ui/button";
 import { TableEmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { MetricCard } from "@/components/ui/metric-card";
@@ -29,6 +32,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCard,
   TableCardHeader,
   TableCell,
   TableHead,
@@ -128,12 +132,14 @@ function buildStayRowActions({
     stayActions.push(
       {
         id: "keep-mine",
-        label: "Keep local draft",
+        label: "Keep",
+        title: "Keep local draft",
         onSelect: () => onResolveAttention(syncBadge, "keep_mine"),
       },
       {
         id: "discard-local",
-        label: "Discard draft",
+        label: "Discard",
+        title: "Discard local draft",
         tone: "danger" as const,
         onSelect: () => onResolveAttention(syncBadge, "discard"),
       },
@@ -151,7 +157,8 @@ function buildStayRowActions({
       },
       {
         id: "cancel",
-        label: isOfflineView ? "Cancel (online only)" : "Cancel",
+        label: "Cancel",
+        ...(isOfflineView ? { title: "Online only" } : {}),
         tone: "danger" as const,
         disabled: isOfflineView || busyId !== null,
         onSelect: () => onCancel(stay),
@@ -167,21 +174,11 @@ function buildStayRowActions({
       onSelect: () => onRequestAction(stay, "check-out"),
     });
   }
-  if (
-    !isArchived &&
-    stay.activeInvoiceId &&
-    stay.activeInvoiceStatus !== "PAID"
-  ) {
-    stayActions.push({
-      id: "collect",
-      label: "Collect payment",
-      href: `/payments/new?invoiceId=${stay.activeInvoiceId}`,
-    });
-  }
   if (isArchived) {
     stayActions.push({
       id: "restore",
-      label: isOfflineView ? "Restore (online only)" : "Restore",
+      label: "Restore",
+      ...(isOfflineView ? { title: "Online only" } : {}),
       busy,
       disabled: isOfflineView || (busyId !== null && !busy),
       onSelect: () => onRequestAction(stay, "restore"),
@@ -189,7 +186,8 @@ function buildStayRowActions({
   } else if (stay.status !== "CONFIRMED" && stay.status !== "CHECKED_IN") {
     stayActions.push({
       id: "archive",
-      label: isOfflineView ? "Archive (online only)" : "Archive",
+      label: "Archive",
+      ...(isOfflineView ? { title: "Online only" } : {}),
       tone: "danger" as const,
       busy,
       disabled: isOfflineView || (busyId !== null && !busy),
@@ -773,7 +771,7 @@ export function TransientsWorkspace({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <ActionButtonGroup>
           <Link
             href="/book"
             className={buttonClasses({ variant: "secondary", size: "md" })}
@@ -794,7 +792,7 @@ export function TransientsWorkspace({
           >
             Book stay
           </Button>
-        </div>
+        </ActionButtonGroup>
       </div>
 
       <OfflineSnapshotBanner
@@ -901,7 +899,7 @@ export function TransientsWorkspace({
         </SearchFilterBar>
 
         {filteredRequests.length === 0 ? (
-          <Card className="overflow-hidden p-0 sm:p-0">
+          <TableCard>
             <TableCardHeader
               title={
                 requestStatusFilter === "PENDING"
@@ -947,9 +945,9 @@ export function TransientsWorkspace({
                 ) : undefined
               }
             />
-          </Card>
+          </TableCard>
         ) : (
-          <Card className="overflow-hidden p-0 sm:p-0">
+          <TableCard>
             <TableCardHeader
               title={
                 requestStatusFilter === "PENDING"
@@ -993,7 +991,7 @@ export function TransientsWorkspace({
                 </div>
               </div>
             )}
-            <div className="grid divide-y divide-border md:hidden">
+            <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
               {requestsPage.paginatedRows.map((req) => (
                 <div key={req.id} className="grid gap-2.5 p-4">
                   <div className="flex items-start justify-between gap-2">
@@ -1039,7 +1037,7 @@ export function TransientsWorkspace({
                         size: "sm",
                       })}
                     >
-                      Review request
+                      View
                     </Link>
                   </div>
                 </div>
@@ -1079,7 +1077,7 @@ export function TransientsWorkspace({
                     <TableHead {...requestSortHeaderProps("status")}>
                       Status
                     </TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                    <TableHead stickyActions>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1137,16 +1135,17 @@ export function TransientsWorkspace({
                           {BOOKING_REQUEST_STATUS_LABELS[req.status]}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">
-                        <Link
-                          href={`/transients/requests/${req.id}`}
-                          className={buttonClasses({
-                            variant: "secondary",
-                            size: "sm",
-                          })}
-                        >
-                          Review
-                        </Link>
+                      <TableCell stickyActions>
+                        <RowActionMenu
+                          label={`Actions for request ${req.referenceCode}`}
+                          items={[
+                            {
+                              id: "view",
+                              label: "View",
+                              href: `/transients/requests/${req.id}`,
+                            },
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -1157,7 +1156,7 @@ export function TransientsWorkspace({
               {...requestsPage.paginationProps}
               label="Pending bookings table pagination"
             />
-          </Card>
+          </TableCard>
         )}
       </section>
 
@@ -1205,7 +1204,7 @@ export function TransientsWorkspace({
         </SearchFilterBar>
 
         {filteredStays.length === 0 ? (
-          <Card className="overflow-hidden p-0 sm:p-0">
+          <TableCard>
             <TableCardHeader
               title={viewingArchivedStays ? "Archived guests" : "Active guests"}
               count="0 stays"
@@ -1251,9 +1250,9 @@ export function TransientsWorkspace({
                 ) : undefined
               }
             />
-          </Card>
+          </TableCard>
         ) : (
-          <Card className="overflow-hidden p-0 sm:p-0">
+          <TableCard>
             <TableCardHeader
               title={viewingArchivedStays ? "Archived guests" : "Active guests"}
               count={`${filteredStays.length} ${filteredStays.length === 1 ? "stay" : "stays"}`}
@@ -1296,7 +1295,7 @@ export function TransientsWorkspace({
                 </div>
               </div>
             )}
-            <div className="grid divide-y divide-border md:hidden">
+            <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
               {staysPage.paginatedRows.map((stay) => {
                 const busy = busyId === stay.id;
                 const eligible = isStayBulkEligible(stay);
@@ -1402,7 +1401,7 @@ export function TransientsWorkspace({
                     <TableHead {...staySortHeaderProps("status")}>
                       Status
                     </TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead stickyActions>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1480,7 +1479,7 @@ export function TransientsWorkspace({
                             <OfflineSyncBadge badge={syncBadges[stay.id]} />
                           </div>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell stickyActions>
                           <RowActionMenu
                             label={`Actions for ${stay.guestName}`}
                             items={buildStayRowActions({
@@ -1512,7 +1511,7 @@ export function TransientsWorkspace({
               {...staysPage.paginationProps}
               label="Active guests table pagination"
             />
-          </Card>
+          </TableCard>
         )}
       </section>
 

@@ -7,12 +7,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { BackLink, Button, buttonClasses } from "@/components/ui/button";
+import {
+  ActionButtonGroup,
+  BackLink,
+  Button,
+  buttonClasses,
+} from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TableEmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCardHeader,
   TableCell,
   TableHead,
@@ -180,7 +186,7 @@ export function InvoiceDetailView({
           {(invoice.status === "DRAFT" ||
             invoice.status === "ISSUED" ||
             invoice.status === "PARTIALLY_PAID") && (
-            <div className="flex flex-wrap items-center gap-2.5">
+            <ActionButtonGroup>
               {invoice.status === "DRAFT" && (
                 <>
                   <Button
@@ -242,7 +248,7 @@ export function InvoiceDetailView({
                   Void invoice
                 </Button>
               )}
-            </div>
+            </ActionButtonGroup>
           )}
         </header>
       </div>
@@ -329,7 +335,7 @@ export function InvoiceDetailView({
         )}
       </Card>
 
-      <Card className="overflow-hidden p-0 sm:p-0">
+      <TableCard>
         <TableCardHeader
           title="Line items"
           count={`${invoice.items.length} ${invoice.items.length === 1 ? "item" : "items"}`}
@@ -342,7 +348,7 @@ export function InvoiceDetailView({
           />
         ) : (
           <>
-            <div className="grid divide-y divide-border md:hidden">
+            <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
               {itemsPage.paginatedRows.map((item) => (
                 <div key={item.id} className="grid gap-1.5 p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -425,9 +431,9 @@ export function InvoiceDetailView({
             />
           </>
         )}
-      </Card>
+      </TableCard>
 
-      <Card className="overflow-hidden p-0 sm:p-0">
+      <TableCard>
         <TableCardHeader
           title="Linked adjustments"
           count={`${invoice.adjustments.length} ${invoice.adjustments.length === 1 ? "adjustment" : "adjustments"}`}
@@ -440,7 +446,7 @@ export function InvoiceDetailView({
           />
         ) : (
           <>
-            <div className="grid divide-y divide-border md:hidden">
+            <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
               {adjustmentsPage.paginatedRows.map((adj) => (
                 <div key={adj.id} className="grid gap-1.5 p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -510,7 +516,7 @@ export function InvoiceDetailView({
             />
           </>
         )}
-      </Card>
+      </TableCard>
 
       <AddAdjustmentDialog
         invoice={adjustOpen ? invoice : null}

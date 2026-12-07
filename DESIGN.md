@@ -379,8 +379,10 @@ forced-color mode restores native checkbox appearance and system highlights.
   and detail-view ledgers (`Line items`, `Linked adjustments`,
   `Bills paid`, `Attached proofs`, `Attachments`, `Updates`, `Notes`,
   `Assignment history`, `Signed contracts`, `Invoices`, `Payments`,
-  `Public booking room publishing`, `Transient guests`), rendering stacked
-  mobile cards (`md:hidden`) paired with `hidden md:block` desktop tables,
+  `Public booking room publishing`, `Transient guests`), rendering separated
+  white mobile row cards (`md:hidden`, `gap-3` on the stone canvas via
+  `TableCard` without box-in-box nesting) paired with `hidden md:block` desktop
+  tables inside a unified hairline card,
   quiet row hover states, opt-in `numeric` `tabular-nums` alignment, sortable
   column headers (`aria-sort` + full-header `min-h-11` sort button with muted
   opposing arrows when inactive, primary `--primary` direction arrow and label
@@ -388,12 +390,15 @@ forced-color mode restores native checkbox appearance and system highlights.
   `TablePagination` footer (`0–0 of 0` count, `Rows per page` selector
   defaulting to `25`, chevron controls, and active-page `--accent/70` pill
   highlight centered below `md` and split left/right from `md` up), and
-  `RowActionMenu` shared across both desktop `<Table>` cells and `md:hidden`
-  mobile table cards (`•••` portal dropdown matching compact `36 px` field
-  height whenever two or more actions apply—never inline multi-button strips on
-  table rows or cards—or a direct single `secondary` control when only one action
-  applies, rendering `tone: "danger"` menu items and fallbacks with `text-danger`
-  and neutral `--surface-muted` hover instead of red background fills).
+  `RowActionMenu` shared across both desktop `<Table>` cells (inside a
+  right-pinned `stickyActions` `Actions` column with an opaque surface,
+  row-hover match, and left hairline border) and `md:hidden` mobile cards,
+  rendering concise general inline underlined text actions (`View`, `Edit`,
+  `Archive`, `Restore`, `Delete`, `Reverse`, `Remove`, `Cancel`, `Issue`,
+  `Check in`, `Check out`, `Copy`, `Send SMS`) separated by quiet vertical `|`
+  dividers (`text-info` stepping to `text-foreground` for default actions and
+  `text-danger` stepping to `text-danger-hover` for destructive actions—never
+  `...` overflow dropdowns on table rows).
 - **SearchFilter (`SearchFilterBar`, `SearchFilterInput`):**
   compact dynamic find toolbar (`40 px` mobile / `36 px` `sm:` desktop height,
   `p-3.5 sm:p-4`) without submit buttons or duplicate table count badges,
@@ -420,14 +425,15 @@ forced-color mode restores native checkbox appearance and system highlights.
 - **Public booking & transients workspace (`/book`, `/book/[roomId]`, `/book/[roomId]/request`, `/transients/stays`, `/transients/requests`, `/transients/requests/[requestId]`):**
   `/book` renders outside the management sidebar as a full-width, edge-to-edge commercial booking storefront (`w-full px-4 sm:px-6 lg:px-10`, 1–5 column card grid) modeled after commercial travel storefronts in `Rausch and charcoal` without modal dialogs for viewing rooms or submitting requests. `PublicBookingHeader` and `PublicBookingFooter` stay dedicated to guests (property brand lockup on the left, optional front-desk phone link on the right, subtle hero photo attribution line in the `/book` footer, zero staff sign-in or boxy back buttons in the navbar), while `PublicBookingBackLink` sits cleanly as an understated inline text link directly above subpage headings on `/book/[roomId]` and `/book/[roomId]/request`. Main `/book` opens with a plain full-bleed-edge sunlit room hero photograph (`public/images/hero/stay-hero-*.jpg`, no text overlays or scrims), followed by a centered `When` (check-in/check-out dates), `Who` (`44 px` Adults/Children steppers), and Rausch `Search` pill straddling its bottom edge (`sm+`), the `Rooms for short stays` section heading positioned below the search bar, and 1–5 column listing cards with `44 px` sibling carousel controls, plain everyday language (`Private room`, `Shared room (1 guest per bed)`, `Up to date` / `Saved on this device`, senior-friendly labels without technical or `"Owner"` jargon across the workspace), exact PHP totals, and links to dedicated `/book/[roomId]` and `/book/[roomId]/request` pages. Dedicated `/book/[roomId]` pairs a `4:3` arrow-key photo viewer, `4:3` thumbnails, and full `#photos` `4:3` captioned gallery with a sticky right-hand stay calculator. Dedicated `/book/[roomId]/request` aligns editable stay fields with a proportional 12-column guest form (`Full name` `6`, `Age` `2`, compact `Male`/`Female` `radiogroup` matched to `Input` height `4`, `Address` `12`, `Contact no.` `6`, `Email (optional)` `6`, `Note for the host (optional)` `12`), field-level focus validation, payload-keyed retries, and an inline copyable confirmation screen (`Waiting for host confirmation`). Boarding House `/rooms/new` and `/rooms/[roomId]` omit public listing fields and room photos, while Transient `/transients/rooms/new` and `/transients/rooms/[roomId]` integrate the `Public /book listing` settings (`isTransientPublished`, optional public title and summary) alongside cropped cover + unlimited captioned gallery shots (`react-easy-crop`, `1200 × 900` px `4:3` matching `/book` and `/book/[roomId]`), with `/transients/rooms` displaying public status (`Published` / `Hidden`) directly in the room directory. The expandable sidebar `Stays & requests` group separates `/transients/stays` (with a `View` row action opening a flat read-only modal for full guest, stay, room, and billing details) and `/transients/requests` (with `/transients` and `/transients/guests` redirecting to `/transients/stays`, and `/transients/listings/*` redirecting to `/transients/rooms/*`), each pairing focused KPI cards, scoped `SearchFilter`, and 360 px mobile lists + desktop tables, while `/transients/requests/[requestId]` displays all submitted guest fields alongside rate-change review and bed/guest assignment before approval (`Approve & reserve room`).
 - **Tenants directory & separate notes (`/tenants`, `/tenants/[tenantId]`):**
-  `/tenants` opens separate timestamped `TenantNote` management from the row
-  `•••` menu and mobile card actions (`Notes` with a right-aligned `CountPill`
-  badge when notes exist) via `TenantNotesDialog`
-  (add, newest-first timestamped list, and per-note delete while preserving drafts
-  on validation/archive errors), and `/tenants/[tenantId]` renders a dedicated
-  `Notes` card and modal trigger; Add tenant, Edit tenant, Assign room, and
-  Move out dialogs omit flat `Notes` fields, and user-facing workspace labels omit
-  explicit `Manila` / `Asia/Manila` timezone strings for local PH readability.
+  `/tenants` lists boarders with concise inline row actions (`View`, `Edit`,
+  `Archive`/`Restore`), while `/tenants/[tenantId]` renders dedicated profile
+  tabs for `Overview` (including `Assign room` / `Move out`), `Contracts`,
+  `Invoices`, `Payments`, and `Notes` (separate timestamped `TenantNote`
+  entries with add, newest-first list, and per-note delete while preserving
+  drafts on validation/archive errors); Add tenant, Edit tenant, Assign room,
+  and Move out dialogs omit flat `Notes` fields, and user-facing workspace
+  labels omit explicit `Manila` / `Asia/Manila` timezone strings for local PH
+  readability.
   On `/tenants/[tenantId]`, `TenantDetailWorkspace` keeps the action header above
   and splits sections into controlled underline `Tabs` (`<TabsList
   className="overflow-x-auto">` with `whitespace-nowrap` triggers): `Overview`

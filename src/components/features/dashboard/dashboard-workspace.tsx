@@ -9,7 +9,12 @@ import {
 } from "@/components/features/offline/offline-vault-unlock";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { ActionLink, Button, buttonClasses } from "@/components/ui/button";
+import {
+  ActionButtonGroup,
+  ActionLink,
+  Button,
+  buttonClasses,
+} from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   ApexChart,
@@ -21,9 +26,11 @@ import {
 } from "@/components/ui/chart";
 import { TableEmptyState } from "@/components/ui/empty-state";
 import { MetricCard } from "@/components/ui/metric-card";
+import { RowActionMenu } from "@/components/ui/row-action-menu";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCardHeader,
   TableCell,
   TableHead,
@@ -481,7 +488,7 @@ export function DashboardWorkspace({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <ActionButtonGroup>
           <Button
             size="md"
             variant="secondary"
@@ -503,7 +510,7 @@ export function DashboardWorkspace({
           >
             Record payment
           </Link>
-        </div>
+        </ActionButtonGroup>
       </header>
 
       <OfflineSnapshotBanner
@@ -657,7 +664,7 @@ export function DashboardWorkspace({
         aria-label="What is happening today"
         className="grid grid-cols-1 gap-5 xl:grid-cols-2"
       >
-        <Card className="overflow-hidden p-0 sm:p-0">
+        <TableCard>
           <TableCardHeader
             title="Today's bookings & stays"
             count={`${currentBookings.length} ${currentBookings.length === 1 ? "item" : "items"}`}
@@ -674,7 +681,7 @@ export function DashboardWorkspace({
             />
           ) : (
             <>
-              <div className="grid divide-y divide-border md:hidden">
+              <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
                 {visibleBookings.map((item) => (
                   <div key={item.key} className="grid gap-2 p-4">
                     <div className="flex items-start justify-between gap-2">
@@ -699,7 +706,7 @@ export function DashboardWorkspace({
                           size: "sm",
                         })}
                       >
-                        Open
+                        View
                       </Link>
                     </div>
                   </div>
@@ -712,7 +719,7 @@ export function DashboardWorkspace({
                       <TableHead>Guest or boarder</TableHead>
                       <TableHead>Room</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
+                      <TableHead stickyActions>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -734,16 +741,17 @@ export function DashboardWorkspace({
                         <TableCell>
                           <Badge tone={item.tone}>{item.category}</Badge>
                         </TableCell>
-                        <TableCell className="text-right">
-                          <Link
-                            href={item.href}
-                            className={buttonClasses({
-                              variant: "secondary",
-                              size: "sm",
-                            })}
-                          >
-                            Open
-                          </Link>
+                        <TableCell stickyActions>
+                          <RowActionMenu
+                            label={`Actions for ${item.person}`}
+                            items={[
+                              {
+                                id: "view",
+                                label: "View",
+                                href: item.href,
+                              },
+                            ]}
+                          />
                         </TableCell>
                       </TableRow>
                     ))}
@@ -752,9 +760,9 @@ export function DashboardWorkspace({
               </div>
             </>
           )}
-        </Card>
+        </TableCard>
 
-        <Card className="overflow-hidden p-0 sm:p-0">
+        <TableCard>
           <TableCardHeader
             title="Overdue & due invoices"
             count={
@@ -777,7 +785,7 @@ export function DashboardWorkspace({
             />
           ) : (
             <>
-              <div className="grid divide-y divide-border md:hidden">
+              <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
                 {visibleInvoices.map((inv) => (
                   <div key={inv.id} className="grid gap-2 p-4">
                     <div className="flex items-start justify-between gap-2">
@@ -809,7 +817,7 @@ export function DashboardWorkspace({
                           size: "sm",
                         })}
                       >
-                        Inspect
+                        View
                       </Link>
                     </div>
                   </div>
@@ -823,7 +831,7 @@ export function DashboardWorkspace({
                       <TableHead>Payer</TableHead>
                       <TableHead>Due date</TableHead>
                       <TableHead numeric>Balance</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
+                      <TableHead stickyActions>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -861,16 +869,17 @@ export function DashboardWorkspace({
                         <TableCell numeric className="font-medium tabular-nums">
                           {formatPhpCurrency(inv.balanceAmount)}
                         </TableCell>
-                        <TableCell className="text-right">
-                          <Link
-                            href={`/billing/${inv.id}`}
-                            className={buttonClasses({
-                              variant: "secondary",
-                              size: "sm",
-                            })}
-                          >
-                            Inspect
-                          </Link>
+                        <TableCell stickyActions>
+                          <RowActionMenu
+                            label={`Actions for invoice ${inv.invoiceNumber ?? "Draft"}`}
+                            items={[
+                              {
+                                id: "view",
+                                label: "View",
+                                href: `/billing/${inv.id}`,
+                              },
+                            ]}
+                          />
                         </TableCell>
                       </TableRow>
                     ))}
@@ -879,7 +888,7 @@ export function DashboardWorkspace({
               </div>
             </>
           )}
-        </Card>
+        </TableCard>
       </section>
 
       <section

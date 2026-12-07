@@ -8,9 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { BackLink, Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TableEmptyState } from "@/components/ui/empty-state";
+import { RowActionMenu } from "@/components/ui/row-action-menu";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCardHeader,
   TableCell,
   TableHead,
@@ -217,7 +219,7 @@ export function PaymentDetailView({ payment }: { payment: PaymentDto }) {
         )}
       </Card>
 
-      <Card className="overflow-hidden p-0 sm:p-0">
+      <TableCard>
         <TableCardHeader
           title="Bills paid"
           count={`${payment.allocations.length} ${payment.allocations.length === 1 ? "bill" : "bills"}`}
@@ -230,7 +232,7 @@ export function PaymentDetailView({ payment }: { payment: PaymentDto }) {
           />
         ) : (
           <>
-            <div className="grid divide-y divide-border md:hidden">
+            <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
               {allocationsPage.paginatedRows.map((alloc) => (
                 <div
                   key={alloc.id}
@@ -289,9 +291,9 @@ export function PaymentDetailView({ payment }: { payment: PaymentDto }) {
             />
           </>
         )}
-      </Card>
+      </TableCard>
 
-      <Card className="overflow-hidden p-0 sm:p-0">
+      <TableCard>
         <TableCardHeader
           title="Attached proofs"
           count={`${payment.proofs.length} ${payment.proofs.length === 1 ? "file" : "files"}`}
@@ -304,7 +306,7 @@ export function PaymentDetailView({ payment }: { payment: PaymentDto }) {
           />
         ) : (
           <>
-            <div className="grid divide-y divide-border md:hidden">
+            <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
               {proofsPage.paginatedRows.map((proof) => (
                 <div key={proof.id} className="grid gap-2.5 p-4">
                   <div className="grid min-w-0 gap-0.5">
@@ -328,7 +330,7 @@ export function PaymentDetailView({ payment }: { payment: PaymentDto }) {
                         size: "sm",
                       })}
                     >
-                      View / download
+                      View
                     </a>
                   </div>
                 </div>
@@ -348,7 +350,7 @@ export function PaymentDetailView({ payment }: { payment: PaymentDto }) {
                     <TableHead numeric {...proofsSort.sortHeaderProps("size")}>
                       Size
                     </TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                    <TableHead stickyActions>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -363,18 +365,18 @@ export function PaymentDetailView({ payment }: { payment: PaymentDto }) {
                       <TableCell numeric className="text-muted-foreground">
                         {formatByteSize(proof.byteSize)}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <a
-                          href={proof.downloadPath}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={buttonClasses({
-                            variant: "secondary",
-                            size: "sm",
-                          })}
-                        >
-                          View / download
-                        </a>
+                      <TableCell stickyActions>
+                        <RowActionMenu
+                          label={`Actions for ${proof.fileName}`}
+                          items={[
+                            {
+                              id: "view",
+                              label: "View",
+                              href: proof.downloadPath,
+                              external: true,
+                            },
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -387,7 +389,7 @@ export function PaymentDetailView({ payment }: { payment: PaymentDto }) {
             />
           </>
         )}
-      </Card>
+      </TableCard>
 
       <ReversePaymentDialog
         payment={reverseOpen ? payment : null}

@@ -109,7 +109,7 @@ export function TableEmptyState({
   return (
     <div
       className={cn(
-        "grid min-w-0 items-center justify-items-center gap-3.5 px-4 py-8 text-center sm:px-6 sm:py-10",
+        "grid min-w-0 items-center justify-items-center gap-3.5 px-4 py-8 text-center group-data-[mobile-cards]/table-card:max-md:rounded-panel group-data-[mobile-cards]/table-card:max-md:border group-data-[mobile-cards]/table-card:max-md:border-border group-data-[mobile-cards]/table-card:max-md:bg-surface sm:px-6 sm:py-10",
         className,
       )}
     >

@@ -11,8 +11,11 @@ import {
 } from "@/components/features/offline/offline-vault-unlock";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonClasses } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import {
+  ActionButtonGroup,
+  Button,
+  buttonClasses,
+} from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   EmptyState,
@@ -34,6 +37,7 @@ import { Select } from "@/components/ui/select";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCardHeader,
   TableCell,
   TableHead,
@@ -43,7 +47,6 @@ import {
 import { TablePagination } from "@/components/ui/table-pagination";
 import { toast } from "@/components/ui/toaster";
 import {
-  addMaintenanceUpdateAction,
   archiveMaintenanceRequestAction,
   bulkArchiveMaintenanceRequestsAction,
   restoreMaintenanceRequestAction,
@@ -252,7 +255,7 @@ export function MaintenanceWorkspace({
   const [rowPendingId, setRowPendingId] = useState<string | null>(null);
   const [confirmRowAction, setConfirmRowAction] = useState<{
     req: MaintenanceRequestDto;
-    kind: "resolve" | "archive" | "restore";
+    kind: "archive" | "restore";
   } | null>(null);
   const [confirmRowError, setConfirmRowError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -504,29 +507,6 @@ export function MaintenanceWorkspace({
     }
   }
 
-  async function executeQuickInProgress(req: MaintenanceRequestDto) {
-    if (rowPendingId) return;
-    setErrorMessage(null);
-    setRowPendingId(req.id);
-    try {
-      const res = await addMaintenanceUpdateAction({
-        requestId: req.id,
-        expectedVersion: req.version,
-        statusTo: "IN_PROGRESS",
-        note: "",
-        attachmentIntentIds: [],
-      });
-      if (res.status === "saved") {
-        toast.success("Marked request as in progress.");
-        await reloadMaintenance();
-      } else if (res.status === "error") {
-        setErrorMessage(res.message);
-      }
-    } finally {
-      setRowPendingId(null);
-    }
-  }
-
   async function executeConfirmRowAction() {
     if (!confirmRowAction || rowPendingId) return;
     const { req, kind } = confirmRowAction;
@@ -534,28 +514,18 @@ export function MaintenanceWorkspace({
     setRowPendingId(req.id);
     try {
       const res =
-        kind === "resolve"
-          ? await addMaintenanceUpdateAction({
+        kind === "archive"
+          ? await archiveMaintenanceRequestAction({
               requestId: req.id,
               expectedVersion: req.version,
-              statusTo: "RESOLVED",
-              note: "",
-              attachmentIntentIds: [],
             })
-          : kind === "archive"
-            ? await archiveMaintenanceRequestAction({
-                requestId: req.id,
-                expectedVersion: req.version,
-              })
-            : await restoreMaintenanceRequestAction({
-                requestId: req.id,
-                expectedVersion: req.version,
-              });
+          : await restoreMaintenanceRequestAction({
+              requestId: req.id,
+              expectedVersion: req.version,
+            });
       if (res.status === "saved") {
         setConfirmRowAction(null);
-        toast.success(
-          kind === "resolve" ? "Marked request as resolved." : res.message,
-        );
+        toast.success(res.message);
         await reloadMaintenance();
       } else if (res.status === "error") {
         setConfirmRowError(res.message);
@@ -582,62 +552,32 @@ export function MaintenanceWorkspace({
         ? [
             {
               id: "keep-draft",
-              label: "Keep draft",
+              label: "Keep",
+              title: "Keep local draft",
               onSelect: () => handleResolveAttention(badge, "keep_mine"),
             },
             {
               id: "discard-draft",
-              label: "Discard draft",
+              label: "Discard",
+              title: "Discard local draft",
               tone: "danger" as const,
               onSelect: () => handleResolveAttention(badge, "discard"),
             },
           ]
         : []),
       {
-        id: "manage",
-        label: "Manage",
+        id: "view",
+        label: "View",
         href: `/maintenance/${req.id}`,
       },
-      ...(!isArchived && req.status === "OPEN"
-        ? [
-            {
-              id: "in-progress",
-              label: isOfflineView
-                ? "Mark in progress (online only)"
-                : "Mark in progress",
-              busy,
-              disabled: isOfflineView || Boolean(rowPendingId),
-              onSelect: () => {
-                void executeQuickInProgress(req);
-              },
-            },
-          ]
-        : []),
-      ...(!isArchived && req.status === "IN_PROGRESS"
-        ? [
-            {
-              id: "resolve",
-              label: isOfflineView
-                ? "Mark resolved (online only)"
-                : "Mark resolved",
-              busy,
-              disabled: isOfflineView || Boolean(rowPendingId),
-              onSelect: () => {
-                setConfirmRowError(null);
-                setConfirmRowAction({ req, kind: "resolve" });
-              },
-            },
-          ]
-        : []),
       {
         id: isArchived ? "restore" : "archive",
-        label: isArchived
-          ? isOfflineView
-            ? "Restore (online only)"
-            : "Restore"
-          : isOfflineView
-            ? "Archive (online only)"
-            : "Archive",
+        label: isArchived ? "Restore" : "Archive",
+        ...(isOfflineView
+          ? { title: "Online only" }
+          : !isArchived && req.activeHolds.length > 0
+            ? { title: "Release active room hold before archiving" }
+            : {}),
         tone: isArchived ? ("default" as const) : ("danger" as const),
         busy,
         disabled:
@@ -668,7 +608,7 @@ export function MaintenanceWorkspace({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <ActionButtonGroup>
           <Button
             size="md"
             variant="secondary"
@@ -690,7 +630,7 @@ export function MaintenanceWorkspace({
               Log request
             </Button>
           )}
-        </div>
+        </ActionButtonGroup>
       </header>
 
       <OfflineSnapshotBanner
@@ -850,7 +790,7 @@ export function MaintenanceWorkspace({
           </EmptyStateActions>
         </EmptyState>
       ) : (
-        <Card className="overflow-hidden p-0 sm:p-0">
+        <TableCard>
           <TableCardHeader
             title="Maintenance requests"
             count={`${filteredRequests.length} ${filteredRequests.length === 1 ? "record" : "records"}`}
@@ -894,7 +834,7 @@ export function MaintenanceWorkspace({
             </div>
           )}
           {/* 360px Mobile stacked cards */}
-          <div className="grid divide-y divide-border md:hidden">
+          <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
             {paginatedRequests.map((req) => {
               const eligible = isRequestBulkEligible(req);
               return (
@@ -1002,7 +942,7 @@ export function MaintenanceWorkspace({
                     Priority
                   </TableHead>
                   <TableHead {...sortHeaderProps("status")}>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead stickyActions>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1079,7 +1019,7 @@ export function MaintenanceWorkspace({
                           <OfflineSyncBadge badge={syncBadges[req.id]} />
                         </div>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell stickyActions>
                         <RowActionMenu
                           label={`Actions for ${req.title}`}
                           items={getMaintenanceRowActions(req)}
@@ -1095,7 +1035,7 @@ export function MaintenanceWorkspace({
             {...requestsPaginationProps}
             label="Maintenance requests table pagination"
           />
-        </Card>
+        </TableCard>
       )}
 
       <ConfirmDialog
@@ -1136,29 +1076,19 @@ export function MaintenanceWorkspace({
         }}
         title={
           confirmRowAction
-            ? confirmRowAction.kind === "resolve"
-              ? `Mark "${confirmRowAction.req.title}" as resolved?`
-              : confirmRowAction.kind === "archive"
-                ? `Archive "${confirmRowAction.req.title}"?`
-                : `Restore "${confirmRowAction.req.title}"?`
+            ? confirmRowAction.kind === "archive"
+              ? `Archive "${confirmRowAction.req.title}"?`
+              : `Restore "${confirmRowAction.req.title}"?`
             : "Update request?"
         }
         description={
-          confirmRowAction?.kind === "resolve"
-            ? confirmRowAction.req.activeHolds.length > 0
-              ? "Resolving this request will automatically release its active room hold(s)."
-              : "This marks the maintenance request as completed."
-            : confirmRowAction?.kind === "archive"
-              ? "Archiving moves this maintenance request out of active repair lists. You can restore it anytime."
-              : "Restoring returns this maintenance request to active repair lists."
+          confirmRowAction?.kind === "archive"
+            ? "Archiving moves this maintenance request out of active repair lists. You can restore it anytime."
+            : "Restoring returns this maintenance request to active repair lists."
         }
         errorMessage={confirmRowError}
         confirmLabel={
-          confirmRowAction?.kind === "resolve"
-            ? "Mark resolved"
-            : confirmRowAction?.kind === "archive"
-              ? "Archive"
-              : "Restore"
+          confirmRowAction?.kind === "archive" ? "Archive" : "Restore"
         }
         confirmVariant={
           confirmRowAction?.kind === "archive" ? "danger" : "primary"

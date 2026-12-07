@@ -13,8 +13,7 @@ import {
 } from "@/components/features/offline/offline-vault-unlock";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { ActionButtonGroup, Button } from "@/components/ui/button";
 import { MetricCard } from "@/components/ui/metric-card";
 import {
   EmptyState,
@@ -35,6 +34,8 @@ import { Select } from "@/components/ui/select";
 import {
   Table,
   TableBody,
+  TableCard,
+  TableCardHeader,
   TableCell,
   TableHead,
   TableHeader,
@@ -52,7 +53,6 @@ import {
   restoreTenantAction,
 } from "@/features/tenants/actions";
 import type {
-  TenantAssignmentDto,
   TenantDto,
   TenantListItemDto,
   TenantsOverviewDto,
@@ -82,13 +82,7 @@ import {
   submitOfflineCapableMutation,
   triggerForegroundSyncIfUnlocked,
 } from "@/offline/workspace-bridge";
-import {
-  AssignBedDialog,
-  CreateTenantDialog,
-  EditTenantDialog,
-  MoveOutAssignmentDialog,
-  TenantNotesDialog,
-} from "./tenant-dialogs";
+import { CreateTenantDialog, EditTenantDialog } from "./tenant-dialogs";
 
 type TenantViewFilter = "all" | "occupied" | "unassigned" | "archived";
 
@@ -177,16 +171,6 @@ export function TenantsWorkspace({
   const [bulkArchiveError, setBulkArchiveError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editingTenant, setEditingTenant] = useState<TenantDto | null>(null);
-  const [notesTenantId, setNotesTenantId] = useState<string | null>(null);
-  const notesTenant =
-    overview.tenants.find((tenant) => tenant.id === notesTenantId) ?? null;
-  const [assigningTenant, setAssigningTenant] = useState<TenantDto | null>(
-    null,
-  );
-  const [movingOutTarget, setMovingOutTarget] = useState<{
-    assignment: TenantAssignmentDto;
-    tenantName: string;
-  } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [rowPendingId, setRowPendingId] = useState<string | null>(null);
   const [confirmingTenant, setConfirmingTenant] =
@@ -551,56 +535,23 @@ export function TenantsWorkspace({
         ? [
             {
               id: "keep-mine",
-              label: "Keep local draft",
+              label: "Keep",
+              title: "Keep local draft",
               onSelect: () => handleResolveAttention(syncBadge, "keep_mine"),
             },
             {
               id: "discard-local",
-              label: "Discard draft",
+              label: "Discard",
+              title: "Discard local draft",
               tone: "danger" as const,
               onSelect: () => handleResolveAttention(syncBadge, "discard"),
             },
           ]
         : []),
-      ...(!isArchived && !assignment
-        ? [
-            {
-              id: "assign",
-              label: isOfflineView
-                ? "Assign room (online only)"
-                : "Assign room",
-              disabled: isOfflineView,
-              onSelect: () => setAssigningTenant(tenant),
-            },
-          ]
-        : []),
-      ...(!isArchived && assignment
-        ? [
-            {
-              id: "move-out",
-              label: isOfflineView ? "Move out (online only)" : "Move out",
-              disabled: isOfflineView,
-              onSelect: () =>
-                setMovingOutTarget({
-                  assignment,
-                  tenantName: tenant.fullName,
-                }),
-            },
-          ]
-        : []),
       {
-        id: "profile",
-        label: "View profile",
+        id: "view",
+        label: "View",
         href: `/tenants/${tenant.id}`,
-      },
-      {
-        id: "notes",
-        label: "Notes",
-        ...(tenant.tenantNotes.length > 0
-          ? { badge: tenant.tenantNotes.length }
-          : {}),
-        disabled: isOfflineView,
-        onSelect: () => setNotesTenantId(tenant.id),
       },
       ...(!isArchived
         ? [
@@ -614,6 +565,9 @@ export function TenantsWorkspace({
       {
         id: isArchived ? "restore" : "archive",
         label: isArchived ? "Restore" : "Archive",
+        ...(!isArchived && Boolean(assignment)
+          ? { title: "Move out active stay before archiving" }
+          : {}),
         tone: isArchived ? ("default" as const) : ("danger" as const),
         busy,
         disabled: !isArchived && Boolean(assignment),
@@ -638,7 +592,7 @@ export function TenantsWorkspace({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <ActionButtonGroup>
           <Button
             size="md"
             variant="secondary"
@@ -651,7 +605,7 @@ export function TenantsWorkspace({
           <Button size="md" onClick={() => setCreateOpen(true)}>
             Add tenant
           </Button>
-        </div>
+        </ActionButtonGroup>
       </header>
 
       <OfflineSnapshotBanner
@@ -848,19 +802,14 @@ export function TenantsWorkspace({
           </EmptyStateActions>
         </EmptyState>
       ) : (
-        <Card className="overflow-hidden p-0 sm:p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-6 sm:py-3.5">
-            <h2 className="text-sm font-semibold text-foreground">
-              Tenant directory
-            </h2>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {filteredTenants.length}{" "}
-              {filteredTenants.length === 1 ? "record" : "records"}
-            </span>
-          </div>
+        <TableCard>
+          <TableCardHeader
+            title="Tenant directory"
+            count={`${filteredTenants.length} ${filteredTenants.length === 1 ? "record" : "records"}`}
+          />
 
           {selectedEligibleTenants.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-accent/40 px-4 py-2.5 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-accent/40 px-4 py-2.5 max-md:mb-3 max-md:rounded-panel max-md:border sm:px-6">
               <span className="text-sm font-medium text-foreground">
                 {selectedEligibleTenants.length}{" "}
                 {selectedEligibleTenants.length === 1 ? "tenant" : "tenants"}{" "}
@@ -899,7 +848,7 @@ export function TenantsWorkspace({
           )}
 
           {/* Mobile card layout (360 px baseline) */}
-          <div className="grid divide-y divide-border md:hidden">
+          <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
             {paginatedTenants.map((tenant) => {
               const assignment = tenant.activeAssignment;
               const isArchived = tenant.archivedAt !== null;
@@ -1011,7 +960,7 @@ export function TenantsWorkspace({
                     Monthly rate
                   </TableHead>
                   <TableHead {...sortHeaderProps("status")}>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead stickyActions>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1086,7 +1035,7 @@ export function TenantsWorkspace({
                           <OfflineSyncBadge badge={syncBadges[tenant.id]} />
                         </div>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell stickyActions>
                         <RowActionMenu
                           label={`Actions for ${tenant.fullName}`}
                           items={getTenantRowActions(tenant, isArchived, busy)}
@@ -1103,7 +1052,7 @@ export function TenantsWorkspace({
             {...paginationProps}
             label="Tenants table pagination"
           />
-        </Card>
+        </TableCard>
       )}
 
       <CreateTenantDialog
@@ -1122,26 +1071,6 @@ export function TenantsWorkspace({
         onSaved={handleDialogSaved}
       />
 
-      <AssignBedDialog
-        tenant={assigningTenant}
-        beds={overview.assignableBeds}
-        onClose={() => setAssigningTenant(null)}
-        onSaved={handleDialogSaved}
-      />
-
-      <MoveOutAssignmentDialog
-        assignment={movingOutTarget?.assignment ?? null}
-        tenantName={movingOutTarget?.tenantName ?? "tenant"}
-        onClose={() => setMovingOutTarget(null)}
-        onSaved={handleDialogSaved}
-      />
-
-      <TenantNotesDialog
-        tenant={notesTenant}
-        notes={notesTenant?.tenantNotes ?? []}
-        onClose={() => setNotesTenantId(null)}
-        onNotesChanged={reloadTenants}
-      />
       <ConfirmDialog
         open={confirmingTenant !== null}
         onClose={() => {

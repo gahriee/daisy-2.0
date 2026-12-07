@@ -95,6 +95,33 @@ export function Button({
   );
 }
 
+type ActionButtonGroupProps = ComponentProps<"div"> & {
+  /** Tighter spacing (`gap-2` vs `gap-2.5`) for compact filter/toolbar button rows. */
+  compact?: boolean;
+};
+
+/**
+ * Responsive action button group: renders an even 2-column grid on mobile
+ * (`< sm`, max 2 buttons per row, with a lone trailing odd button spanning both
+ * columns cleanly) and a natural horizontal row on `sm+`.
+ */
+export function ActionButtonGroup({
+  className,
+  compact = false,
+  ...props
+}: ActionButtonGroupProps) {
+  return (
+    <div
+      {...props}
+      className={cn(
+        "grid w-full grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center [&>*]:w-full [&>*]:min-w-0 [&>*]:text-center [&>*]:whitespace-normal [&>*]:leading-snug [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*]:w-auto sm:[&>*]:whitespace-nowrap sm:[&>*]:leading-none sm:[&>*:last-child:nth-child(odd)]:col-span-1",
+        compact ? "gap-2" : "gap-2.5",
+        className,
+      )}
+    />
+  );
+}
+
 const linkTones = {
   primary: "text-primary hover:text-primary-hover",
   foreground: "text-foreground hover:text-primary",

@@ -402,9 +402,10 @@ export function AuditLogExplorer({
       ) : (
         <section
           aria-labelledby="audit-table-heading"
-          className="overflow-hidden rounded-panel border border-border bg-surface"
+          data-mobile-cards=""
+          className="group/table-card min-w-0 md:overflow-hidden md:rounded-panel md:border md:border-border md:bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 max-md:border-b-0 max-md:px-0.5 max-md:pt-0 max-md:pb-2.5 sm:px-5">
             <div className="grid gap-0.5">
               <h2
                 id="audit-table-heading"
@@ -422,7 +423,7 @@ export function AuditLogExplorer({
             </span>
           </div>
 
-          <ul className="divide-y divide-border md:hidden">
+          <ul className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
             {paginatedEntries.map((entry) => (
               <li key={entry.id} className="grid gap-2.5 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">

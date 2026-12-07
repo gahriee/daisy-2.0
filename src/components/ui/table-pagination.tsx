@@ -46,7 +46,7 @@ export function TablePagination({
     <nav
       aria-label={label}
       className={cn(
-        "flex flex-col items-center justify-center gap-3 border-t border-border bg-surface px-4 py-3 text-center text-sm md:flex-row md:flex-wrap md:justify-between md:px-5 md:text-left",
+        "flex flex-col items-center justify-center gap-3 border-t border-border bg-surface px-4 py-3 text-center text-sm group-data-[mobile-cards]/table-card:max-md:mt-3 group-data-[mobile-cards]/table-card:max-md:rounded-panel group-data-[mobile-cards]/table-card:max-md:border group-data-[mobile-cards]/table-card:max-md:border-border md:flex-row md:flex-wrap md:justify-between md:px-5 md:text-left",
         className,
       )}
     >

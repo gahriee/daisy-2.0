@@ -11,8 +11,11 @@ import {
 } from "@/components/features/offline/offline-vault-unlock";
 import { Alert } from "@/components/ui/alert";
 import { Badge, CountPill } from "@/components/ui/badge";
-import { Button, buttonClasses } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import {
+  ActionButtonGroup,
+  Button,
+  buttonClasses,
+} from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
   EmptyState,
@@ -35,6 +38,7 @@ import { Select } from "@/components/ui/select";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCardHeader,
   TableCell,
   TableHead,
@@ -49,10 +53,7 @@ import {
 import { TablePagination } from "@/components/ui/table-pagination";
 import { toast } from "@/components/ui/toaster";
 import { issueDraftInvoiceAction } from "@/features/billing/actions";
-import {
-  sendOverdueSmsBatchAction,
-  sendOverdueSmsForInvoiceAction,
-} from "@/features/sms/actions";
+import { sendOverdueSmsBatchAction } from "@/features/sms/actions";
 import { formatBillingPeriodLabel } from "@/features/billing/calculations";
 import {
   INVOICE_STATUS_LABELS,
@@ -66,7 +67,6 @@ import { formatPhpCurrency, parseMoneyDecimal } from "@/lib/money";
 import type { SortColumnDef } from "@/lib/table-sort";
 import { loadBillingOverviewFromVault } from "@/offline/snapshot-selectors-extra";
 import {
-  AddAdjustmentDialog,
   GeneratePeriodInvoicesDialog,
   INVOICE_BADGE_TONE,
 } from "./billing-dialogs";
@@ -285,14 +285,8 @@ export function BillingWorkspace({
     ...DEFAULT_BILLING_COLUMNS,
   ]);
   const [generateOpen, setGenerateOpen] = useState(false);
-  const [adjustingInvoice, setAdjustingInvoice] = useState<InvoiceDto | null>(
-    null,
-  );
   const [issuingInvoice, setIssuingInvoice] = useState<InvoiceDto | null>(null);
   const [issueError, setIssueError] = useState<string | null>(null);
-  const [smsTargetInvoice, setSmsTargetInvoice] = useState<InvoiceDto | null>(
-    null,
-  );
   const [smsBatchConfirmOpen, setSmsBatchConfirmOpen] = useState(false);
   const [smsSending, setSmsSending] = useState(false);
   const [smsError, setSmsError] = useState<string | null>(null);
@@ -337,28 +331,6 @@ export function BillingWorkspace({
         }
       } finally {
         setRowPendingId(null);
-      }
-    });
-  }
-
-  function handleConfirmSingleSms() {
-    if (!smsTargetInvoice || smsSending) return;
-    const invoice = smsTargetInvoice;
-    setSmsError(null);
-    setSmsSending(true);
-    startTransition(async () => {
-      try {
-        const res = await sendOverdueSmsForInvoiceAction({
-          invoiceId: invoice.id,
-        });
-        if (res.status === "saved") {
-          setSmsTargetInvoice(null);
-          toast.success(res.message);
-        } else if (res.status === "error") {
-          setSmsError(res.message);
-        }
-      } finally {
-        setSmsSending(false);
       }
     });
   }
@@ -488,15 +460,16 @@ export function BillingWorkspace({
   ): RowActionItem[] {
     return [
       {
-        id: "inspect",
-        label: "Inspect",
+        id: "view",
+        label: "View",
         href: `/billing/${invoice.id}`,
       },
       ...(invoice.status === "DRAFT"
         ? [
             {
               id: "issue",
-              label: isOfflineView ? "Issue (online only)" : "Issue",
+              label: "Issue",
+              ...(isOfflineView ? { title: "Online only" } : {}),
               busy: isRowBusy,
               disabled: isOfflineView || !overview.invoicePrefix,
               onSelect: () => {
@@ -504,36 +477,6 @@ export function BillingWorkspace({
                 setIssuingInvoice(invoice);
               },
             },
-          ]
-        : []),
-      ...(invoice.status === "ISSUED" || invoice.status === "PARTIALLY_PAID"
-        ? [
-            {
-              id: "pay",
-              label: "Record payment",
-              href: `/payments/new?invoiceId=${invoice.id}`,
-            },
-            {
-              id: "adjust",
-              label: isOfflineView ? "Adjust (online only)" : "Adjust",
-              disabled: isOfflineView,
-              onSelect: () => setAdjustingInvoice(invoice),
-            },
-            ...(invoice.isOverdue && invoice.tenantId
-              ? [
-                  {
-                    id: "send-overdue-sms",
-                    label: isOfflineView
-                      ? "Send overdue SMS (online only)"
-                      : "Send overdue SMS",
-                    disabled: isOfflineView || smsSending,
-                    onSelect: () => {
-                      setSmsError(null);
-                      setSmsTargetInvoice(invoice);
-                    },
-                  },
-                ]
-              : []),
           ]
         : []),
     ];
@@ -551,7 +494,7 @@ export function BillingWorkspace({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <ActionButtonGroup>
           <Button
             size="md"
             variant="secondary"
@@ -592,7 +535,7 @@ export function BillingWorkspace({
               ? "Generate invoices (online only)"
               : "Generate monthly invoices"}
           </Button>
-        </div>
+        </ActionButtonGroup>
       </header>
 
       <OfflineSnapshotBanner
@@ -694,7 +637,7 @@ export function BillingWorkspace({
                 )}
               </Field>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <ActionButtonGroup compact>
               <FilterToggleButton
                 open={filtersOpen}
                 activeCount={extraFilterCount}
@@ -707,7 +650,7 @@ export function BillingWorkspace({
                 defaultKeys={DEFAULT_BILLING_COLUMNS}
                 onChange={setVisibleColumns}
               />
-            </div>
+            </ActionButtonGroup>
           </div>
 
           {filtersOpen && (
@@ -847,13 +790,13 @@ export function BillingWorkspace({
           </EmptyStateActions>
         </EmptyState>
       ) : (
-        <Card className="overflow-hidden p-0 sm:p-0">
+        <TableCard>
           <TableCardHeader
             title="Invoices"
             count={`${filteredInvoices.length} ${filteredInvoices.length === 1 ? "record" : "records"}`}
           />
           {/* Mobile 360 px cards */}
-          <div className="grid divide-y divide-border md:hidden">
+          <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
             {paginatedInvoices.map((invoice) => {
               const isRowBusy = rowPendingId === invoice.id;
               return (
@@ -944,7 +887,7 @@ export function BillingWorkspace({
                   {showCol("status") && (
                     <TableHead {...sortHeaderProps("status")}>Status</TableHead>
                   )}
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead stickyActions>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1053,7 +996,7 @@ export function BillingWorkspace({
                           </div>
                         </TableCell>
                       )}
-                      <TableCell className="text-right">
+                      <TableCell stickyActions>
                         <RowActionMenu
                           label={`Actions for invoice ${invoice.invoiceNumber ?? "Draft"}`}
                           items={getInvoiceRowActions(invoice, isRowBusy)}
@@ -1070,7 +1013,7 @@ export function BillingWorkspace({
             {...paginationProps}
             label="Invoices table pagination"
           />
-        </Card>
+        </TableCard>
       )}
 
       <GeneratePeriodInvoicesDialog
@@ -1084,14 +1027,6 @@ export function BillingWorkspace({
         }}
       />
 
-      <AddAdjustmentDialog
-        invoice={adjustingInvoice}
-        onClose={() => setAdjustingInvoice(null)}
-        onSaved={async (message) => {
-          toast.success(message);
-          await reloadBilling();
-        }}
-      />
       <ConfirmDialog
         open={issuingInvoice !== null}
         onClose={() => {
@@ -1132,46 +1067,6 @@ export function BillingWorkspace({
         confirmLabel="Issue invoice"
         confirmVariant="primary"
         loading={issuingInvoice !== null && rowPendingId === issuingInvoice.id}
-      />
-
-      <ConfirmDialog
-        open={smsTargetInvoice !== null}
-        onClose={() => {
-          if (smsSending) return;
-          setSmsError(null);
-          setSmsTargetInvoice(null);
-        }}
-        onConfirm={handleConfirmSingleSms}
-        title="Send overdue SMS reminder?"
-        description="Sends your overdue reminder text to this tenant's mobile number."
-        details={
-          smsTargetInvoice ? (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Tenant</span>
-                <span className="font-medium text-foreground">
-                  {smsTargetInvoice.snapshotTenantName ?? "Tenant"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Invoice</span>
-                <span className="font-mono text-foreground">
-                  {smsTargetInvoice.invoiceNumber ?? "Invoice"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Balance due</span>
-                <span className="font-semibold text-foreground tabular-nums">
-                  {formatPhpCurrency(smsTargetInvoice.balanceAmount)}
-                </span>
-              </div>
-            </>
-          ) : null
-        }
-        errorMessage={smsError}
-        confirmLabel="Send SMS"
-        confirmVariant="primary"
-        loading={smsSending}
       />
 
       <ConfirmDialog

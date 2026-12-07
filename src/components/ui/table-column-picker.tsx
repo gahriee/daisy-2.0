@@ -132,7 +132,7 @@ export function TableColumnPicker<TKey extends string>({
         aria-haspopup="dialog"
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
-          "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-control border px-3 text-sm font-medium transition-colors sm:min-h-9",
+          "inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-control border px-3 text-sm font-medium transition-colors sm:min-h-9 sm:w-auto",
           open || !isDefault
             ? "border-primary/40 bg-accent/40 text-foreground"
             : "border-control-border bg-surface text-foreground hover:bg-surface-muted",

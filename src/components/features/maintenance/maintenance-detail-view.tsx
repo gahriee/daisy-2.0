@@ -19,10 +19,12 @@ import { Field } from "@/components/ui/field";
 import { CompactFormScope } from "@/components/ui/form-density";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
+import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { Select } from "@/components/ui/select";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCardHeader,
   TableCell,
   TableHead,
@@ -511,7 +513,7 @@ export function MaintenanceDetailView({
             )}
           </Card>
 
-          <Card className="overflow-hidden p-0 sm:p-0">
+          <TableCard>
             <TableCardHeader
               title="Attachments"
               count={`${request.attachments.length} of ${proofMaxFilesPerRecord} files`}
@@ -524,7 +526,7 @@ export function MaintenanceDetailView({
               />
             ) : (
               <>
-                <div className="grid divide-y divide-border md:hidden">
+                <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
                   {attachmentsPage.paginatedRows.map((att) => (
                     <div key={att.id} className="grid gap-2.5 p-4">
                       <div className="grid min-w-0 gap-0.5">
@@ -548,7 +550,7 @@ export function MaintenanceDetailView({
                             size: "sm",
                           })}
                         >
-                          View file
+                          View
                         </a>
                       </div>
                     </div>
@@ -571,7 +573,7 @@ export function MaintenanceDetailView({
                         >
                           Size
                         </TableHead>
-                        <TableHead className="text-right">Action</TableHead>
+                        <TableHead stickyActions>Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -586,18 +588,18 @@ export function MaintenanceDetailView({
                           <TableCell numeric className="text-muted-foreground">
                             {formatByteSize(att.byteSize)}
                           </TableCell>
-                          <TableCell className="text-right">
-                            <a
-                              href={att.downloadPath}
-                              target="_blank"
-                              rel="noreferrer"
-                              className={buttonClasses({
-                                variant: "secondary",
-                                size: "sm",
-                              })}
-                            >
-                              View file
-                            </a>
+                          <TableCell stickyActions>
+                            <RowActionMenu
+                              label={`Actions for ${att.fileName}`}
+                              items={[
+                                {
+                                  id: "view",
+                                  label: "View",
+                                  href: att.downloadPath,
+                                  external: true,
+                                },
+                              ]}
+                            />
                           </TableCell>
                         </TableRow>
                       ))}
@@ -610,9 +612,9 @@ export function MaintenanceDetailView({
                 />
               </>
             )}
-          </Card>
+          </TableCard>
 
-          <Card className="overflow-hidden p-0 sm:p-0">
+          <TableCard>
             <TableCardHeader
               title="Updates"
               count={`${request.updates.length} ${request.updates.length === 1 ? "update" : "updates"}`}
@@ -625,7 +627,7 @@ export function MaintenanceDetailView({
               />
             ) : (
               <>
-                <div className="grid divide-y divide-border md:hidden">
+                <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
                   {updatesPage.paginatedRows.map((upd) => (
                     <div key={upd.id} className="grid gap-1.5 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -689,7 +691,7 @@ export function MaintenanceDetailView({
                 />
               </>
             )}
-          </Card>
+          </TableCard>
 
           {!isArchived && (
             <Card className="grid gap-4">

@@ -11,8 +11,11 @@ import {
 } from "@/components/features/offline/offline-vault-unlock";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonClasses } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import {
+  ActionButtonGroup,
+  Button,
+  buttonClasses,
+} from "@/components/ui/button";
 import {
   EmptyState,
   EmptyStateActions,
@@ -33,6 +36,8 @@ import { Select } from "@/components/ui/select";
 import {
   Table,
   TableBody,
+  TableCard,
+  TableCardHeader,
   TableCell,
   TableHead,
   TableHeader,
@@ -329,21 +334,20 @@ export function RoomsWorkspace({
       ...(!isRoomArchived
         ? [
             {
-              id: "edit",
-              label: "Edit",
+              id: "view",
+              label: "View",
               href: `${basePath}/${room.id}`,
             },
           ]
         : []),
       {
         id: isRoomArchived ? "restore" : "archive",
-        label: isRoomArchived
-          ? isOfflineView
-            ? "Restore (online only)"
-            : "Restore"
-          : isOfflineView
-            ? "Archive (online only)"
-            : "Archive",
+        label: isRoomArchived ? "Restore" : "Archive",
+        ...(isOfflineView
+          ? { title: "Online only" }
+          : !isRoomArchived && room.activeAllocationCount > 0
+            ? { title: "Release active stays before archiving" }
+            : {}),
         tone: isRoomArchived ? ("default" as const) : ("danger" as const),
         busy: roomBusy,
         disabled:
@@ -370,7 +374,7 @@ export function RoomsWorkspace({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <ActionButtonGroup>
           <Button
             size="md"
             variant="secondary"
@@ -401,7 +405,7 @@ export function RoomsWorkspace({
               </Link>
             </>
           )}
-        </div>
+        </ActionButtonGroup>
       </header>
 
       <OfflineSnapshotBanner
@@ -612,19 +616,14 @@ export function RoomsWorkspace({
           </EmptyStateActions>
         </EmptyState>
       ) : (
-        <Card className="overflow-hidden p-0 sm:p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-6 sm:py-3.5">
-            <h2 className="text-sm font-semibold text-foreground">
-              Room directory
-            </h2>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {filteredRooms.length}{" "}
-              {filteredRooms.length === 1 ? "room" : "rooms"}
-            </span>
-          </div>
+        <TableCard>
+          <TableCardHeader
+            title="Room directory"
+            count={`${filteredRooms.length} ${filteredRooms.length === 1 ? "room" : "rooms"}`}
+          />
 
           {/* Mobile 360px card layout */}
-          <div className="grid divide-y divide-border md:hidden">
+          <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
             {paginatedRooms.map((room) => {
               const isRoomArchived = room.archivedAt !== null;
               const roomBusy = rowPendingId === room.id;
@@ -750,7 +749,7 @@ export function RoomsWorkspace({
                   <TableHead {...sortHeaderProps("stay")}>
                     Current / next stay
                   </TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead stickyActions>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -828,7 +827,7 @@ export function RoomsWorkspace({
                           "No active stay"
                         )}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell stickyActions>
                         <RowActionMenu
                           label={`Actions for ${roomTitle}`}
                           items={getRoomRowActions(
@@ -849,7 +848,7 @@ export function RoomsWorkspace({
             {...paginationProps}
             label="Rooms table pagination"
           />
-        </Card>
+        </TableCard>
       )}
       <ConfirmDialog
         open={confirmingRoom !== null}

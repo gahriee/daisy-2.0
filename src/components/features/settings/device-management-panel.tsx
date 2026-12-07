@@ -19,6 +19,7 @@ import {
   SearchFilterBar,
   SearchFilterInput,
 } from "@/components/ui/search-filter";
+import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toaster";
@@ -422,9 +423,10 @@ export function DeviceManagementPanel({
       ) : (
         <section
           aria-labelledby="devices-table-heading"
-          className="overflow-hidden rounded-panel border border-border bg-surface"
+          data-mobile-cards=""
+          className="group/table-card min-w-0 md:overflow-hidden md:rounded-panel md:border md:border-border md:bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 max-md:border-b-0 max-md:px-0.5 max-md:pt-0 max-md:pb-2.5 sm:px-5">
             <div className="grid gap-0.5">
               <h2
                 id="devices-table-heading"
@@ -443,7 +445,7 @@ export function DeviceManagementPanel({
             </span>
           </div>
 
-          <ul className="divide-y divide-border md:hidden">
+          <ul className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
             {paginatedDevices.map((device) => {
               const isRevoked = device.revokedAt !== null;
               return (
@@ -498,7 +500,7 @@ export function DeviceManagementPanel({
                   <TableHead {...sortHeaderProps("lastSeen")}>
                     Last seen
                   </TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableHead stickyActions>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -527,26 +529,27 @@ export function DeviceManagementPanel({
                           ? `Removed ${formatTimestamp(device.revokedAt)}`
                           : formatTimestamp(device.lastSeenAt)}
                       </TableCell>
-                      <TableCell className="text-right">
-                        {!isRevoked ? (
-                          <Button
-                            variant="secondary"
-                            className="text-danger"
-                            size="sm"
-                            loading={revokingId === device.id}
-                            disabled={revokingId !== null}
-                            onClick={() => {
-                              setRevokeError(null);
-                              setConfirmingDevice(device);
-                            }}
-                          >
-                            {revokingId === device.id ? "Removing…" : "Remove"}
-                          </Button>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            —
-                          </span>
-                        )}
+                      <TableCell stickyActions>
+                        <RowActionMenu
+                          label={`Actions for ${device.label}`}
+                          items={
+                            !isRevoked
+                              ? [
+                                  {
+                                    id: "remove",
+                                    label: "Remove",
+                                    tone: "danger",
+                                    busy: revokingId === device.id,
+                                    disabled: revokingId !== null,
+                                    onSelect: () => {
+                                      setRevokeError(null);
+                                      setConfirmingDevice(device);
+                                    },
+                                  },
+                                ]
+                              : []
+                          }
+                        />
                       </TableCell>
                     </TableRow>
                   );

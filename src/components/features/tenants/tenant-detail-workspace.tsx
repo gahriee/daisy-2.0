@@ -6,12 +6,19 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
-import { BackLink, Button, buttonClasses } from "@/components/ui/button";
+import {
+  ActionButtonGroup,
+  BackLink,
+  Button,
+  buttonClasses,
+} from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TableEmptyState } from "@/components/ui/empty-state";
+import { RowActionMenu } from "@/components/ui/row-action-menu";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCardHeader,
   TableCell,
   TableHead,
@@ -279,7 +286,7 @@ export function TenantDetailWorkspace({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <ActionButtonGroup>
             {!isArchived && (
               <Button
                 size="md"
@@ -301,7 +308,7 @@ export function TenantDetailWorkspace({
             >
               {isArchived ? "Restore tenant" : "Archive tenant"}
             </Button>
-          </div>
+          </ActionButtonGroup>
         </header>
       </div>
 
@@ -508,7 +515,7 @@ export function TenantDetailWorkspace({
               </Card>
             </div>
 
-            <Card className="overflow-hidden p-0 sm:p-0">
+            <TableCard>
               <TableCardHeader
                 title="Assignment history"
                 count={`${assignments.length} ${assignments.length === 1 ? "assignment" : "assignments"}`}
@@ -528,7 +535,7 @@ export function TenantDetailWorkspace({
                 />
               ) : (
                 <>
-                  <div className="grid divide-y divide-border md:hidden">
+                  <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
                     {assignmentsPage.paginatedRows.map((item) => (
                       <div key={item.id} className="grid gap-2.5 p-4">
                         <div className="flex items-start justify-between gap-2">
@@ -650,12 +657,12 @@ export function TenantDetailWorkspace({
                   />
                 </>
               )}
-            </Card>
+            </TableCard>
           </div>
         </TabsContent>
 
         <TabsContent value="notes">
-          <Card className="overflow-hidden p-0 sm:p-0">
+          <TableCard>
             <TableCardHeader
               title="Notes"
               description="Separate timestamped notes recorded for this tenant."
@@ -678,7 +685,7 @@ export function TenantDetailWorkspace({
               />
             ) : (
               <>
-                <div className="grid divide-y divide-border md:hidden">
+                <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
                   {notesPage.paginatedRows.map((note) => (
                     <div key={note.id} className="grid gap-1.5 p-4">
                       <time
@@ -728,11 +735,11 @@ export function TenantDetailWorkspace({
                 />
               </>
             )}
-          </Card>
+          </TableCard>
         </TabsContent>
 
         <TabsContent value="contracts">
-          <Card className="overflow-hidden p-0 sm:p-0">
+          <TableCard>
             <TableCardHeader
               title="Signed contracts"
               description="Private digital scans or PDF copies of signed paper lease contracts."
@@ -816,7 +823,7 @@ export function TenantDetailWorkspace({
                         <TableHead>Signed date</TableHead>
                         <TableHead numeric>Pages</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Action</TableHead>
+                        <TableHead stickyActions>Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -852,16 +859,17 @@ export function TenantDetailWorkspace({
                               {contract.archivedAt ? "Archived" : "Stored"}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right">
-                            <Link
-                              href={`/tenants/${tenant.id}/contracts/${contract.id}`}
-                              className={buttonClasses({
-                                variant: "secondary",
-                                size: "sm",
-                              })}
-                            >
-                              Inspect
-                            </Link>
+                          <TableCell stickyActions>
+                            <RowActionMenu
+                              label={`Actions for ${contract.title}`}
+                              items={[
+                                {
+                                  id: "view",
+                                  label: "View",
+                                  href: `/tenants/${tenant.id}/contracts/${contract.id}`,
+                                },
+                              ]}
+                            />
                           </TableCell>
                         </TableRow>
                       ))}
@@ -870,11 +878,11 @@ export function TenantDetailWorkspace({
                 </div>
               </>
             )}
-          </Card>
+          </TableCard>
         </TabsContent>
 
         <TabsContent value="invoices">
-          <Card className="overflow-hidden p-0 sm:p-0">
+          <TableCard>
             <TableCardHeader
               title="Invoices"
               count={`${invoices.length} ${invoices.length === 1 ? "invoice" : "invoices"}`}
@@ -909,7 +917,7 @@ export function TenantDetailWorkspace({
               />
             ) : (
               <>
-                <div className="grid divide-y divide-border md:hidden">
+                <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
                   {invoicesPage.paginatedRows.map((inv) => (
                     <div key={inv.id} className="grid gap-2.5 p-4">
                       <div className="flex items-start justify-between gap-2">
@@ -951,7 +959,7 @@ export function TenantDetailWorkspace({
                             size: "sm",
                           })}
                         >
-                          Inspect
+                          View
                         </Link>
                       </div>
                     </div>
@@ -986,7 +994,7 @@ export function TenantDetailWorkspace({
                         <TableHead {...invoicesSort.sortHeaderProps("status")}>
                           Status
                         </TableHead>
-                        <TableHead className="text-right">View</TableHead>
+                        <TableHead stickyActions>Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -1019,16 +1027,17 @@ export function TenantDetailWorkspace({
                               )}
                             </div>
                           </TableCell>
-                          <TableCell className="text-right">
-                            <Link
-                              href={`/billing/${inv.id}`}
-                              className={buttonClasses({
-                                variant: "secondary",
-                                size: "sm",
-                              })}
-                            >
-                              Inspect
-                            </Link>
+                          <TableCell stickyActions>
+                            <RowActionMenu
+                              label={`Actions for invoice ${inv.invoiceNumber ?? "Draft"}`}
+                              items={[
+                                {
+                                  id: "view",
+                                  label: "View",
+                                  href: `/billing/${inv.id}`,
+                                },
+                              ]}
+                            />
                           </TableCell>
                         </TableRow>
                       ))}
@@ -1041,11 +1050,11 @@ export function TenantDetailWorkspace({
                 />
               </>
             )}
-          </Card>
+          </TableCard>
         </TabsContent>
 
         <TabsContent value="payments">
-          <Card className="overflow-hidden p-0 sm:p-0">
+          <TableCard>
             <TableCardHeader
               title="Payments"
               count={`${payments.length} ${payments.length === 1 ? "entry" : "entries"}`}
@@ -1069,7 +1078,7 @@ export function TenantDetailWorkspace({
               />
             ) : (
               <>
-                <div className="grid divide-y divide-border md:hidden">
+                <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
                   {paymentsPage.paginatedRows.map((payment) => (
                     <div key={payment.id} className="grid gap-2.5 p-4">
                       <div className="flex items-start justify-between gap-2">
@@ -1099,7 +1108,7 @@ export function TenantDetailWorkspace({
                             size: "sm",
                           })}
                         >
-                          Inspect
+                          View
                         </Link>
                       </div>
                     </div>
@@ -1128,7 +1137,7 @@ export function TenantDetailWorkspace({
                         <TableHead {...paymentsSort.sortHeaderProps("status")}>
                           Status
                         </TableHead>
-                        <TableHead className="text-right">View</TableHead>
+                        <TableHead stickyActions>Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -1151,16 +1160,17 @@ export function TenantDetailWorkspace({
                               {PAYMENT_STATUS_LABELS[payment.status]}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right">
-                            <Link
-                              href={`/payments/${payment.id}`}
-                              className={buttonClasses({
-                                variant: "secondary",
-                                size: "sm",
-                              })}
-                            >
-                              Inspect
-                            </Link>
+                          <TableCell stickyActions>
+                            <RowActionMenu
+                              label={`Actions for payment ${payment.receiptNumber ?? "Reversal"}`}
+                              items={[
+                                {
+                                  id: "view",
+                                  label: "View",
+                                  href: `/payments/${payment.id}`,
+                                },
+                              ]}
+                            />
                           </TableCell>
                         </TableRow>
                       ))}
@@ -1173,7 +1183,7 @@ export function TenantDetailWorkspace({
                 />
               </>
             )}
-          </Card>
+          </TableCard>
         </TabsContent>
       </Tabs>
 

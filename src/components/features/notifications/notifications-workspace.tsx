@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { CountPill } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButtonGroup, Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -481,7 +481,7 @@ export function NotificationsWorkspace({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <ActionButtonGroup>
           <Button
             size="md"
             variant="secondary"
@@ -506,7 +506,7 @@ export function NotificationsWorkspace({
               Mark all read
             </Button>
           )}
-        </div>
+        </ActionButtonGroup>
       </header>
 
       {errorMessage && (

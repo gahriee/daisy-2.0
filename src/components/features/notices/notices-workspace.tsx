@@ -10,8 +10,7 @@ import {
 } from "@/components/features/offline/offline-vault-unlock";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { ActionButtonGroup, Button } from "@/components/ui/button";
 import {
   EmptyState,
   EmptyStateActions,
@@ -32,6 +31,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCard,
   TableCardHeader,
   TableCell,
   TableHead,
@@ -396,28 +396,9 @@ export function NoticesWorkspace({
       ...(!notice.archivedAt
         ? [
             {
-              id: "send-sms",
-              label: isOfflineView
-                ? "Send via SMS (online only)"
-                : !overview.smsConfigured
-                  ? "Send via SMS (connect Semaphore)"
-                  : notice.smsSentAt
-                    ? "Resend via SMS"
-                    : "Send via SMS",
-              disabled: isOfflineView || !overview.smsConfigured,
-              onSelect: () => {
-                setSmsConfirmError(null);
-                setSmsTargetNotice(notice);
-              },
-            },
-            {
-              id: "copy",
-              label: "Copy message",
-              onSelect: () => void handleCopyNotice(notice),
-            },
-            {
               id: "edit",
-              label: isOfflineView ? "Edit (online only)" : "Edit",
+              label: "Edit",
+              ...(isOfflineView ? { title: "Online only" } : {}),
               disabled: isOfflineView,
               onSelect: () => {
                 setEditingNotice(notice);
@@ -425,23 +406,39 @@ export function NoticesWorkspace({
                 setDialogOpen(true);
               },
             },
+            {
+              id: "copy",
+              label: "Copy",
+              onSelect: () => void handleCopyNotice(notice),
+            },
+            {
+              id: "send-sms",
+              label: "Send SMS",
+              ...(isOfflineView
+                ? { title: "Online only" }
+                : !overview.smsConfigured
+                  ? { title: "Connect Semaphore to send SMS" }
+                  : notice.smsSentAt
+                    ? { title: "Resend via SMS" }
+                    : {}),
+              disabled: isOfflineView || !overview.smsConfigured,
+              onSelect: () => {
+                setSmsConfirmError(null);
+                setSmsTargetNotice(notice);
+              },
+            },
           ]
         : [
             {
               id: "copy",
-              label: "Copy message",
+              label: "Copy",
               onSelect: () => void handleCopyNotice(notice),
             },
           ]),
       {
         id: notice.archivedAt ? "restore" : "archive",
-        label: notice.archivedAt
-          ? isOfflineView
-            ? "Restore (online only)"
-            : "Restore"
-          : isOfflineView
-            ? "Archive (online only)"
-            : "Archive",
+        label: notice.archivedAt ? "Restore" : "Archive",
+        ...(isOfflineView ? { title: "Online only" } : {}),
         tone: notice.archivedAt ? ("default" as const) : ("danger" as const),
         busy: busyNoticeId === notice.id,
         disabled: isOfflineView,
@@ -466,7 +463,7 @@ export function NoticesWorkspace({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <ActionButtonGroup>
           <Button
             size="md"
             variant="secondary"
@@ -487,7 +484,7 @@ export function NoticesWorkspace({
           >
             {isOfflineView ? "New notice (online only)" : "New notice"}
           </Button>
-        </div>
+        </ActionButtonGroup>
       </header>
 
       <OfflineSnapshotBanner
@@ -647,7 +644,7 @@ export function NoticesWorkspace({
           </EmptyStateActions>
         </EmptyState>
       ) : (
-        <Card className="overflow-hidden p-0 sm:p-0">
+        <TableCard>
           <TableCardHeader
             title="Notices"
             count={`${filteredNotices.length} ${filteredNotices.length === 1 ? "record" : "records"}`}
@@ -691,7 +688,7 @@ export function NoticesWorkspace({
             </div>
           )}
           {/* 360px Mobile stacked cards */}
-          <div className="grid divide-y divide-border md:hidden">
+          <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
             {paginatedNotices.map((notice) => {
               const eligible = isNoticeBulkEligible(notice);
               return (
@@ -786,7 +783,7 @@ export function NoticesWorkspace({
                   </TableHead>
                   <TableHead {...sortHeaderProps("dates")}>Send date</TableHead>
                   <TableHead {...sortHeaderProps("status")}>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead stickyActions>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -853,7 +850,7 @@ export function NoticesWorkspace({
                           ) : null}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell stickyActions>
                         <RowActionMenu
                           label={`Actions for ${notice.title}`}
                           items={getNoticeRowActions(notice)}
@@ -869,7 +866,7 @@ export function NoticesWorkspace({
             {...noticesPaginationProps}
             label="Notices table pagination"
           />
-        </Card>
+        </TableCard>
       )}
 
       {dialogOpen && (

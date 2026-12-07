@@ -13,8 +13,11 @@ import {
 } from "@/components/features/offline/offline-vault-unlock";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonClasses } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import {
+  ActionButtonGroup,
+  Button,
+  buttonClasses,
+} from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
   EmptyState,
@@ -37,6 +40,7 @@ import { Select } from "@/components/ui/select";
 import {
   Table,
   TableBody,
+  TableCard,
   TableCardHeader,
   TableCell,
   TableHead,
@@ -531,12 +535,14 @@ export function PaymentsWorkspace({
         ? [
             {
               id: "keep-mine",
-              label: "Keep local draft",
+              label: "Keep",
+              title: "Keep local draft",
               onSelect: () => handleResolveAttention(badge, "keep_mine"),
             },
             {
               id: "discard-local",
-              label: "Discard draft",
+              label: "Discard",
+              title: "Discard local draft",
               tone: "danger" as const,
               onSelect: () => handleResolveAttention(badge, "discard"),
             },
@@ -545,8 +551,8 @@ export function PaymentsWorkspace({
       ...(!badge || badge.status !== "pending"
         ? [
             {
-              id: "inspect",
-              label: "Inspect",
+              id: "view",
+              label: "View",
               href: `/payments/${payment.id}`,
             },
           ]
@@ -555,7 +561,8 @@ export function PaymentsWorkspace({
         ? [
             {
               id: "reverse",
-              label: isOfflineView ? "Reverse (online only)" : "Reverse",
+              label: "Reverse",
+              ...(isOfflineView ? { title: "Online only" } : {}),
               tone: "danger" as const,
               disabled: isOfflineView,
               onSelect: () => setReversingPayment(payment),
@@ -578,7 +585,7 @@ export function PaymentsWorkspace({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <ActionButtonGroup>
           <Button
             size="md"
             variant="secondary"
@@ -594,7 +601,7 @@ export function PaymentsWorkspace({
           >
             Record payment
           </Link>
-        </div>
+        </ActionButtonGroup>
       </header>
 
       <OfflineSnapshotBanner
@@ -750,7 +757,7 @@ export function PaymentsWorkspace({
                 )}
               </Field>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <ActionButtonGroup compact>
               <FilterToggleButton
                 open={filtersOpen}
                 activeCount={extraFilterCount}
@@ -763,7 +770,7 @@ export function PaymentsWorkspace({
                 defaultKeys={DEFAULT_PAYMENT_COLUMNS}
                 onChange={setVisibleColumns}
               />
-            </div>
+            </ActionButtonGroup>
           </div>
 
           {filtersOpen && (
@@ -905,13 +912,13 @@ export function PaymentsWorkspace({
           </EmptyStateActions>
         </EmptyState>
       ) : (
-        <Card className="overflow-hidden p-0 sm:p-0">
+        <TableCard>
           <TableCardHeader
             title="Payments"
             count={`${filteredPayments.length} ${filteredPayments.length === 1 ? "record" : "records"}`}
           />
           {/* Mobile 360 px card list */}
-          <div className="grid divide-y divide-border md:hidden">
+          <div className="grid gap-3 md:hidden [&>*]:rounded-panel [&>*]:border [&>*]:border-border [&>*]:bg-surface">
             {paginatedPayments.map((payment) => (
               <div key={payment.id} className="grid gap-2.5 p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -1010,7 +1017,7 @@ export function PaymentsWorkspace({
                   {showCol("status") && (
                     <TableHead {...sortHeaderProps("status")}>Status</TableHead>
                   )}
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead stickyActions>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1128,7 +1135,7 @@ export function PaymentsWorkspace({
                           </div>
                         </TableCell>
                       )}
-                      <TableCell className="text-right">
+                      <TableCell stickyActions>
                         <RowActionMenu
                           label={`Actions for payment ${payment.receiptNumber ?? "Reversal"}`}
                           items={getPaymentRowActions(payment)}
@@ -1145,7 +1152,7 @@ export function PaymentsWorkspace({
             {...paginationProps}
             label="Payments table pagination"
           />
-        </Card>
+        </TableCard>
       )}
 
       <ReversePaymentDialog
