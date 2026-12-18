@@ -231,7 +231,6 @@ describe("signed tenant contract storage, scanner pages, and Owner isolation int
         tenantId: tenant.id,
         bedId: bed.id,
         startDateManila: "2026-11-14",
-        endDateManila: "2027-05-14",
         monthlyRate: "4500",
         securityDeposit: "4500",
       },

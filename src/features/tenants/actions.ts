@@ -336,7 +336,6 @@ export async function assignTenantToBedAction(
       tenantId: readStr(formData, "tenantId"),
       bedId: readStr(formData, "bedId"),
       startDateManila: readStr(formData, "startDateManila"),
-      endDateManila: readStr(formData, "endDateManila"),
       monthlyRate: readStr(formData, "monthlyRate"),
       securityDeposit: readStr(formData, "securityDeposit"),
       ...(formData.has("notes") ? { notes: readStr(formData, "notes") } : {}),

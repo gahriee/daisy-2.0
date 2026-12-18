@@ -127,7 +127,6 @@ async function seedTenantWithBedAssignment(
     tenantId: tenant.id,
     bedId: bed.id,
     startDateManila: options?.startDateManila ?? "2026-11-16",
-    endDateManila: options?.endDateManila ?? "2027-02-01",
     monthlyRate: "6000.00",
     securityDeposit: "3000.00",
     notes: null,

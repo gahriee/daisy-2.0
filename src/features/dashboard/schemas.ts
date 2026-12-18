@@ -65,19 +65,6 @@ export type DashboardBoardingMoveInDto = z.infer<
   typeof DashboardBoardingMoveInSchema
 >;
 
-export const DashboardEndingAssignmentSchema = z.object({
-  id: z.string().uuid(),
-  tenantId: z.string().uuid(),
-  tenantName: z.string(),
-  roomNumber: z.string(),
-  endDateManila: z.string(),
-  daysRemaining: z.number().int(),
-});
-
-export type DashboardEndingAssignmentDto = z.infer<
-  typeof DashboardEndingAssignmentSchema
->;
-
 export const DashboardPendingRequestSchema = z.object({
   id: z.string().uuid(),
   referenceCode: z.string(),
@@ -166,11 +153,9 @@ export const DashboardSnapshotSchema = z.object({
     checkInsTodayCount: z.number().int().min(0),
     checkOutsTodayCount: z.number().int().min(0),
     boardingMoveInsTodayCount: z.number().int().min(0),
-    boardingEndingSoonCount: z.number().int().min(0),
     transientCheckInsToday: z.array(DashboardTransientTurnoverSchema),
     transientCheckOutsToday: z.array(DashboardTransientTurnoverSchema),
     boardingMoveInsToday: z.array(DashboardBoardingMoveInSchema),
-    boardingEndingSoon: z.array(DashboardEndingAssignmentSchema),
   }),
   maintenance: z.object({
     openCount: z.number().int().min(0),

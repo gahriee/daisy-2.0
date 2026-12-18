@@ -905,8 +905,7 @@ export function TenantsWorkspace({
                   {assignment && (
                     <div className="grid gap-0.5 text-xs text-muted-foreground tabular-nums">
                       <span>
-                        {formatManilaDate(assignment.startDateManila)} –{" "}
-                        {formatManilaDate(assignment.endDateManila)}
+                        Move-in: {formatManilaDate(assignment.startDateManila)}
                       </span>
                       <span>
                         {formatPhpCurrency(assignment.monthlyRate)}/mo
@@ -954,7 +953,7 @@ export function TenantsWorkspace({
                   <TableHead {...sortHeaderProps("tenant")}>Tenant</TableHead>
                   <TableHead {...sortHeaderProps("room")}>Room</TableHead>
                   <TableHead {...sortHeaderProps("stayDates")}>
-                    Stay dates
+                    Move-in date
                   </TableHead>
                   <TableHead numeric {...sortHeaderProps("monthlyRate")}>
                     Monthly rate
@@ -1015,7 +1014,7 @@ export function TenantsWorkspace({
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground tabular-nums">
                         {assignment
-                          ? `${formatManilaDate(assignment.startDateManila)} – ${formatManilaDate(assignment.endDateManila)}`
+                          ? formatManilaDate(assignment.startDateManila)
                           : "No active stay"}
                       </TableCell>
                       <TableCell numeric>

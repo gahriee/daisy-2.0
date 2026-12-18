@@ -4,6 +4,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -403,6 +404,7 @@ function TopbarBreadcrumb({ title }: { title: string }) {
 }
 
 function TopbarOwnerControls({ profile }: { profile: OwnerWorkspaceProfile }) {
+  const pathname = useWorkspacePathname();
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifications, setNotifications] = useState<OwnerNotification[]>([]);
@@ -411,16 +413,22 @@ function TopbarOwnerControls({ profile }: { profile: OwnerWorkspaceProfile }) {
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const lastFetchedAtRef = useRef(0);
+  const mountedRef = useRef(true);
 
-  useEffect(() => {
-    let active = true;
+  const refreshNotifications = useCallback((force = false) => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    const now = Date.now();
+    if (!force && now - lastFetchedAtRef.current < 10_000) return;
+    lastFetchedAtRef.current = now;
+
     fetch("/api/notifications", { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) return;
         const data = (await res.json()) as {
           notifications?: OwnerNotification[];
         };
-        if (active && Array.isArray(data.notifications)) {
+        if (mountedRef.current && Array.isArray(data.notifications)) {
           setNotifications(data.notifications);
           setNotifLoaded(true);
         }
@@ -428,6 +436,11 @@ function TopbarOwnerControls({ profile }: { profile: OwnerWorkspaceProfile }) {
       .catch(() => {
         // Ignore unauthenticated/offline failures cleanly on public/static pages.
       });
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    refreshNotifications(true);
 
     function handleNotificationsUpdated(event: Event) {
       const customEvent = event as CustomEvent<{
@@ -436,21 +449,49 @@ function TopbarOwnerControls({ profile }: { profile: OwnerWorkspaceProfile }) {
       if (Array.isArray(customEvent.detail?.notifications)) {
         setNotifications(customEvent.detail.notifications);
         setNotifLoaded(true);
+        lastFetchedAtRef.current = Date.now();
       }
     }
+
+    function handleFocus() {
+      refreshNotifications(false);
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        refreshNotifications(false);
+      }
+    }
+
+    const pollTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        refreshNotifications(false);
+      }
+    }, 60_000);
 
     window.addEventListener(
       NOTIFICATIONS_UPDATED_EVENT,
       handleNotificationsUpdated,
     );
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("online", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
-      active = false;
+      mountedRef.current = false;
+      window.clearInterval(pollTimer);
       window.removeEventListener(
         NOTIFICATIONS_UPDATED_EVENT,
         handleNotificationsUpdated,
       );
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("online", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, []);
+  }, [refreshNotifications]);
+
+  useEffect(() => {
+    refreshNotifications(false);
+  }, [pathname, refreshNotifications]);
 
   useEffect(() => {
     if (!notifOpen && !profileOpen) return;
@@ -577,7 +618,13 @@ function TopbarOwnerControls({ profile }: { profile: OwnerWorkspaceProfile }) {
           type="button"
           onClick={() => {
             setProfileOpen(false);
-            setNotifOpen((open) => !open);
+            setNotifOpen((open) => {
+              const next = !open;
+              if (next) {
+                refreshNotifications(true);
+              }
+              return next;
+            });
           }}
           aria-expanded={notifOpen}
           aria-haspopup="dialog"
@@ -1060,8 +1107,7 @@ export function WorkspaceShell({
                   pathname === "/transients/stays" ||
                   pathname.startsWith("/transients/stays/") ||
                   pathname === "/transients/requests" ||
-                  pathname.startsWith("/transients/requests/") ||
-                  pathname === "/transients/guests"
+                  pathname.startsWith("/transients/requests/")
                 }
                 icon={<TransientsIcon />}
                 {...(sidebarCollapsed ? { title: "Stays & requests" } : {})}

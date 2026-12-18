@@ -64,7 +64,7 @@ export async function createMaintenanceRequestAction(
     const dto = await createMaintenanceRequest(ownerUserId, rawInput);
     revalidateMaintenancePaths(dto.id);
     if (dto.priority === "URGENT") {
-      void notifyOwnerPushSafe(ownerUserId, {
+      await notifyOwnerPushSafe(ownerUserId, {
         title: "Urgent maintenance logged",
         body: `Room ${dto.roomNumber} needs urgent attention.`,
         url: `/maintenance/${dto.id}`,

@@ -1,17 +1,17 @@
 # Public booking storefront view helpers
 
 - Status: PASS
-- Last run: 2026-11-30 15:17:32 (UTC+8)
+- Last run: 2026-12-18 18:49:37 (UTC+8)
 - Runtime: Windows, Node 24.20.0, pnpm 12.18.0, Vitest 5.1.0
-- Command: `pnpm test:unit`
-- Result: 9 passed here (15 ms); suite 208 passed, 0 failed, 0 skipped across 47 files, 3.96 s.
+- Command: `pnpm exec vitest run tests/unit/features/notifications/schemas.test.ts tests/unit/features/transients tests/unit/features/dashboard`
+- Result: 9 passed here (13 ms); 25 passed, 0 failed, 0 skipped across 5 files, 712 ms.
 - Target file: [tests/unit/features/transients/public-booking-view.test.ts](../../../../tests/unit/features/transients/public-booking-view.test.ts) -> [src/features/transients/public-booking-view.ts](../../../../src/features/transients/public-booking-view.ts)
 
 ## Verified criteria
 
 - Builds deduplicated room photo slide lists placing preview covers first followed by captioned gallery shots.
 - Formats `HH:mm` stay times (`formatStayTime`), plain room scope labels (`getScopeLabel`), `Male`/`Female` labels (`getGuestSexLabel`), and adult/child summaries (`formatGuestsSummary`).
-- Parses and encodes bounded When (`checkIn`/`checkOut`) and Who (`adults >= 1`, `children >= 0`, sum `<= 20`, legacy `guests` fallback) URL query params cleanly across `/book`, `/book/[roomId]`, and `/book/[roomId]/request`.
+- Parses and encodes bounded When (`checkIn`/`checkOut`) and Who (`adults >= 1`, `children >= 0`, sum `<= 20`) URL query params cleanly across `/book`, `/book/[roomId]`, and `/book/[roomId]/request`.
 - Derives non-technical availability status and capacity diagnostics across `WHOLE_ROOM` and `BED` scopes.
 - Filters and sorts published rooms using exact `BigInt` centavo comparisons and builds encoded OpenStreetMap area links, Google Maps turn-by-turn direction URLs (`buildMapDirectionsUrl`), and Grab passenger ride-booking deep links (`buildGrabBookingUrl`) targeting pinned coordinates (`dropOffLatitude`, `dropOffLongitude`) or fallback street addresses.
 - Computes unavailable Asia/Manila nights (`computeUnavailableNightDates`) from active half-open `[startDate, endDate)` allocations for both `WHOLE_ROOM` and shared `BED` scopes, preserving same-day turnover check-in/check-out.
@@ -21,6 +21,7 @@
 
 | Run (UTC+8) | Command | Result | Duration |
 | --- | --- | --- | --- |
+| 2026-12-18 18:49:37 | `pnpm exec vitest run tests/unit/features/notifications/schemas.test.ts tests/unit/features/transients tests/unit/features/dashboard` | 9 passed (25/25 across 5 files) | 13 ms (712 ms total) |
 | 2026-11-30 15:17:32 | `pnpm test:unit` | 9 passed (suite: 208/208 across 47 files) | 15 ms (3.96 s suite) |
 | 2026-11-27 20:29:14 | `pnpm test:unit` | 9 passed (suite: 219/219 across 51 files) | 14 ms (3.83 s suite) |
 | 2026-11-23 15:08:01 | `pnpm test:unit tests/unit/features/transients/public-booking-view.test.ts tests/unit/server/mail/booking-mailer.test.ts` | 9 passed (suite: 194/194 across 48 files) | 3.76 s suite |

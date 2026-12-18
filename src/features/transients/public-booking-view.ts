@@ -113,13 +113,10 @@ export function parsePublicStaySearchParams(
 
   const parsedAdults = Number.parseInt(readOne("adults") ?? "", 10);
   const parsedChildren = Number.parseInt(readOne("children") ?? "", 10);
-  const parsedLegacyGuests = Number.parseInt(readOne("guests") ?? "", 10);
 
   let adults = Number.isFinite(parsedAdults)
     ? Math.min(20, Math.max(1, parsedAdults))
-    : Number.isFinite(parsedLegacyGuests)
-      ? Math.min(20, Math.max(1, parsedLegacyGuests))
-      : 1;
+    : 1;
   let children = Number.isFinite(parsedChildren)
     ? Math.min(20, Math.max(0, parsedChildren))
     : 0;

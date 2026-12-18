@@ -40,6 +40,7 @@ import {
   CreateTenantSchema,
   DeleteTenantNoteSchema,
   MoveOutTenantAssignmentSchema,
+  OPEN_ENDED_ASSIGNMENT_END_DATE_MANILA,
   UpdateTenantSchema,
   type AssignableBedOptionDto,
   type CreateTenantAssignmentInput,
@@ -757,7 +758,10 @@ export async function assignTenantToBed(
   }
   const input = parsed.data;
   const startInstant = manilaDateTimeToUtc(input.startDateManila, "00:00");
-  const endInstant = manilaDateTimeToUtc(input.endDateManila, "00:00");
+  const endInstant = manilaDateTimeToUtc(
+    OPEN_ENDED_ASSIGNMENT_END_DATE_MANILA,
+    "00:00",
+  );
   const db = getDatabase();
 
   try {

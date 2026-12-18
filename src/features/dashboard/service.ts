@@ -1,10 +1,5 @@
 import "server-only";
-import {
-  addManilaDays,
-  diffManilaDays,
-  manilaDateTimeToUtc,
-  toManilaDate,
-} from "@/lib/dates";
+import { addManilaDays, manilaDateTimeToUtc, toManilaDate } from "@/lib/dates";
 import {
   addMoney,
   formatMoneyDecimal,
@@ -101,10 +96,6 @@ export async function getDashboardSnapshot(
     addManilaDays(todayManila, 7),
     "00:00",
   );
-  const endingCutoffUtc = manilaDateTimeToUtc(
-    addManilaDays(todayManila, 8),
-    "00:00",
-  );
   const monthWindow = getManilaMonthWindow(todayManila);
   const prevMonthWindow = getPreviousManilaMonthWindow(todayManila);
   const prevMonthStartUtc = manilaDateTimeToUtc(
@@ -137,8 +128,6 @@ export async function getDashboardSnapshot(
         transientCheckOutsRows,
         boardingMoveInsTodayCount,
         boardingMoveInsRows,
-        boardingEndingSoonCount,
-        boardingEndingSoonRows,
         openMaintenanceCount,
         urgentMaintenanceCount,
         activeHoldCount,
@@ -303,29 +292,6 @@ export async function getDashboardSnapshot(
             id: true,
             tenantId: true,
             startDate: true,
-            endDate: true,
-            tenant: { select: { fullName: true } },
-            room: { select: { title: true } },
-          },
-        }),
-        tx.tenantAssignment.count({
-          where: {
-            ownerUserId,
-            status: "ACTIVE",
-            endDate: { lt: endingCutoffUtc },
-          },
-        }),
-        tx.tenantAssignment.findMany({
-          where: {
-            ownerUserId,
-            status: "ACTIVE",
-            endDate: { lt: endingCutoffUtc },
-          },
-          orderBy: [{ endDate: "asc" }],
-          take: 10,
-          select: {
-            id: true,
-            tenantId: true,
             endDate: true,
             tenant: { select: { fullName: true } },
             room: { select: { title: true } },
@@ -564,7 +530,6 @@ export async function getDashboardSnapshot(
           checkInsTodayCount,
           checkOutsTodayCount,
           boardingMoveInsTodayCount,
-          boardingEndingSoonCount,
           transientCheckInsToday: transientCheckInsRows.map(toTurnoverDto),
           transientCheckOutsToday: transientCheckOutsRows.map(toTurnoverDto),
           boardingMoveInsToday: boardingMoveInsRows.map((row) => ({
@@ -575,17 +540,6 @@ export async function getDashboardSnapshot(
             startDateManila: toManilaDate(row.startDate),
             endDateManila: toManilaDate(row.endDate),
           })),
-          boardingEndingSoon: boardingEndingSoonRows.map((row) => {
-            const endDateManila = toManilaDate(row.endDate);
-            return {
-              id: row.id,
-              tenantId: row.tenantId,
-              tenantName: row.tenant.fullName,
-              roomNumber: row.room.title,
-              endDateManila,
-              daysRemaining: diffManilaDays(todayManila, endDateManila),
-            };
-          }),
         },
         maintenance: {
           openCount: openMaintenanceCount,

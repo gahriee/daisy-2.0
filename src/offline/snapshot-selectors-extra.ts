@@ -21,7 +21,6 @@ import {
 import type {
   DashboardBoardingMoveInDto,
   DashboardDueInvoiceDto,
-  DashboardEndingAssignmentDto,
   DashboardMaintenanceItemDto,
   DashboardNoticeItemDto,
   DashboardPendingRequestDto,
@@ -1106,7 +1105,6 @@ export function buildDashboardSnapshotFromRecords(input: {
 
   // Boarding assignments today
   const boardingMoveInsToday: DashboardBoardingMoveInDto[] = [];
-  const boardingEndingSoon: DashboardEndingAssignmentDto[] = [];
   for (const row of input.projections) {
     if (
       row.entityType !== "tenant_assignment" ||
@@ -1129,22 +1127,6 @@ export function buildDashboardSnapshotFromRecords(input: {
         roomNumber,
         startDateManila,
         endDateManila,
-      });
-    }
-    if (endDateManila && endDateManila <= soonCutoff) {
-      let daysRemaining = 0;
-      try {
-        daysRemaining = diffManilaDays(todayManila, endDateManila);
-      } catch {
-        daysRemaining = 0;
-      }
-      boardingEndingSoon.push({
-        id: asNonEmptyString(row.data.id, row.entityId),
-        tenantId,
-        tenantName,
-        roomNumber,
-        endDateManila,
-        daysRemaining,
       });
     }
   }
@@ -1258,11 +1240,9 @@ export function buildDashboardSnapshotFromRecords(input: {
       checkInsTodayCount: transientCheckInsToday.length,
       checkOutsTodayCount: transientCheckOutsToday.length,
       boardingMoveInsTodayCount: boardingMoveInsToday.length,
-      boardingEndingSoonCount: boardingEndingSoon.length,
       transientCheckInsToday,
       transientCheckOutsToday,
       boardingMoveInsToday,
-      boardingEndingSoon,
     },
     maintenance: {
       openCount: maintOpenCount,

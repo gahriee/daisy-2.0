@@ -69,13 +69,7 @@ const ASSIGNMENT_BADGE_TONE: Record<
 };
 
 type AssignmentSortKey =
-  | "room"
-  | "moveIn"
-  | "plannedEnd"
-  | "actualMoveOut"
-  | "monthlyRate"
-  | "deposit"
-  | "status";
+  "room" | "moveIn" | "actualMoveOut" | "monthlyRate" | "deposit" | "status";
 
 const ASSIGNMENT_SORT_COLUMNS: Record<
   AssignmentSortKey,
@@ -84,11 +78,6 @@ const ASSIGNMENT_SORT_COLUMNS: Record<
   room: { getValue: (item) => item.roomNumber },
   moveIn: {
     getValue: (item) => item.startDateManila,
-    kind: "date",
-    defaultDirection: "desc",
-  },
-  plannedEnd: {
-    getValue: (item) => item.endDateManila,
     kind: "date",
     defaultDirection: "desc",
   },
@@ -472,12 +461,6 @@ export function TenantDetailWorkspace({
                         </dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt>Planned end</dt>
-                        <dd className="font-medium text-foreground">
-                          {formatManilaDate(activeAssignment.endDateManila)}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
                         <dt>Monthly rate</dt>
                         <dd className="font-medium text-foreground">
                           {formatPhpCurrency(activeAssignment.monthlyRate)}
@@ -547,10 +530,6 @@ export function TenantDetailWorkspace({
                               Move-in: {formatManilaDate(item.startDateManila)}
                             </span>
                             <span className="text-xs text-muted-foreground tabular-nums">
-                              Planned end:{" "}
-                              {formatManilaDate(item.endDateManila)}
-                            </span>
-                            <span className="text-xs text-muted-foreground tabular-nums">
                               Actual move-out:{" "}
                               {item.actualMoveOutDateManila
                                 ? formatManilaDate(item.actualMoveOutDateManila)
@@ -588,11 +567,6 @@ export function TenantDetailWorkspace({
                             Move-in
                           </TableHead>
                           <TableHead
-                            {...assignmentsSort.sortHeaderProps("plannedEnd")}
-                          >
-                            Planned end
-                          </TableHead>
-                          <TableHead
                             {...assignmentsSort.sortHeaderProps(
                               "actualMoveOut",
                             )}
@@ -626,9 +600,6 @@ export function TenantDetailWorkspace({
                             </TableCell>
                             <TableCell className="tabular-nums">
                               {formatManilaDate(item.startDateManila)}
-                            </TableCell>
-                            <TableCell className="tabular-nums">
-                              {formatManilaDate(item.endDateManila)}
                             </TableCell>
                             <TableCell className="tabular-nums">
                               {item.actualMoveOutDateManila

@@ -114,7 +114,7 @@ export async function POST(request: Request) {
         notifyOwnerPushSafe(ownerUserId, {
           title: "New booking request",
           body: `Request ${ack.referenceCode} is waiting for your review.`,
-          url: "/transients/requests",
+          url: `/transients/requests/${ack.id}`,
           tag: `booking-request-${ack.referenceCode}`,
         }),
         sendPendingEmail(),

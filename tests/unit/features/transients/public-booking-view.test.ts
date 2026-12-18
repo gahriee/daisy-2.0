@@ -122,13 +122,6 @@ describe("public booking presentation helpers", () => {
       children: 2,
     });
 
-    expect(parsePublicStaySearchParams({ guests: "4" }, defaults)).toEqual({
-      checkIn: "2026-12-01",
-      checkOut: "2026-12-02",
-      adults: 4,
-      children: 0,
-    });
-
     expect(
       buildPublicStayQueryString({
         checkIn: "2026-12-10",

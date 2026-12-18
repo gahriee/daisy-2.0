@@ -34,7 +34,7 @@ import {
   type TenantDto,
   type TenantNoteDto,
 } from "@/features/tenants/schemas";
-import { addManilaDays, formatManilaDateTime, toManilaDate } from "@/lib/dates";
+import { formatManilaDateTime, toManilaDate } from "@/lib/dates";
 import { formatPhpCurrency } from "@/lib/money";
 import {
   getOfflineVaultClientState,
@@ -648,7 +648,6 @@ function AssignBedForm({
     "";
 
   const todayManila = toManilaDate(new Date());
-  const defaultEndManila = addManilaDays(todayManila, 180);
 
   const [state, submitAction, pending] = useActionState(
     async (
@@ -724,45 +723,27 @@ function AssignBedForm({
         )}
       </Field>
 
+      <Field
+        id="assign-start-date"
+        label="Move-in date"
+        required
+        error={
+          state.status === "error"
+            ? state.fieldErrors.startDateManila
+            : undefined
+        }
+      >
+        {(fieldProps) => (
+          <DatePicker
+            {...fieldProps}
+            required
+            name="startDateManila"
+            defaultValue={todayManila}
+          />
+        )}
+      </Field>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field
-          id="assign-start-date"
-          label="Move-in date"
-          required
-          error={
-            state.status === "error"
-              ? state.fieldErrors.startDateManila
-              : undefined
-          }
-        >
-          {(fieldProps) => (
-            <DatePicker
-              {...fieldProps}
-              required
-              name="startDateManila"
-              defaultValue={todayManila}
-            />
-          )}
-        </Field>
-        <Field
-          id="assign-end-date"
-          label="Planned end date"
-          required
-          error={
-            state.status === "error"
-              ? state.fieldErrors.endDateManila
-              : undefined
-          }
-        >
-          {(fieldProps) => (
-            <DatePicker
-              {...fieldProps}
-              required
-              name="endDateManila"
-              defaultValue={defaultEndManila}
-            />
-          )}
-        </Field>
         <Field
           id="assign-monthly-rate"
           label="Monthly rate (₱)"

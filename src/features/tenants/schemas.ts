@@ -140,20 +140,29 @@ export const DeleteTenantNoteSchema = z.object({
   noteId: z.string().uuid("Select a valid note."),
 });
 
+/**
+ * Open-ended horizon stored on PostgreSQL `Allocation.endDate` / `TenantAssignment.endDate`
+ * so `btree_gist` exclusivity continues guarding bed assignments without a user-configured
+ * planned end date. Actual move-out truncates the allocation to `actualMoveOutDate`.
+ */
+export const OPEN_ENDED_ASSIGNMENT_END_DATE_MANILA = "2099-12-31";
+
 export const CreateTenantAssignmentSchema = z
   .object({
     tenantId: z.string().uuid("Select a valid tenant."),
     bedId: z.string().uuid("Select an available bed."),
     startDateManila: manilaDateSchema,
-    endDateManila: manilaDateSchema,
     monthlyRate: requiredMoneySchema,
     securityDeposit: requiredMoneySchema,
     notes: optionalShortText(400, "Keep notes under 400 characters."),
   })
-  .refine((value) => value.endDateManila > value.startDateManila, {
-    message: "Planned end date must be after move-in date.",
-    path: ["endDateManila"],
-  });
+  .refine(
+    (value) => value.startDateManila < OPEN_ENDED_ASSIGNMENT_END_DATE_MANILA,
+    {
+      message: "Select an earlier move-in date.",
+      path: ["startDateManila"],
+    },
+  );
 
 export const MoveOutTenantAssignmentSchema = z
   .object({

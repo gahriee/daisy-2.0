@@ -145,8 +145,7 @@ function isSupportedOfflineDomainRoute(pathname: string): boolean {
   if (
     pathname === "/transients" ||
     pathname === "/transients/stays" ||
-    pathname === "/transients/requests" ||
-    pathname === "/transients/guests"
+    pathname === "/transients/requests"
   ) {
     return true;
   }
@@ -231,8 +230,7 @@ export function OfflineRouteFallback() {
       } else if (
         targetPathname === "/transients" ||
         targetPathname === "/transients/stays" ||
-        targetPathname === "/transients/requests" ||
-        targetPathname === "/transients/guests"
+        targetPathname === "/transients/requests"
       ) {
         const res = await loadTransientsOverviewFromVault(db, key);
         nextData = {

@@ -283,7 +283,7 @@ export function PhoneNotificationsCard() {
                   : uiState === "server_unconfigured"
                     ? "Phone notifications need notification keys set up on the server first."
                     : uiState === "on"
-                      ? `New booking requests, urgent maintenance, monthly bills, and overdue reminders will appear in your notification bar (${deviceCount} ${deviceCount === 1 ? "device" : "devices"} active).`
+                      ? `New booking requests, urgent maintenance, monthly bills, and overdue SMS summaries will appear in your notification bar (${deviceCount} ${deviceCount === 1 ? "device" : "devices"} active).`
                       : "Get notified on your phone when a guest sends a booking request, urgent maintenance is logged, or bills are generated."}
           </p>
         </div>

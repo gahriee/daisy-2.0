@@ -8,12 +8,6 @@ import {
 
 describe("Notification helpers", () => {
   it("maps notification key prefixes to categories", () => {
-    expect(
-      getNotificationCategory("settings:financial-policy-incomplete"),
-    ).toBe("settings");
-    expect(getNotificationCategory("assignment:ending:a1:2026-11-20")).toBe(
-      "assignment",
-    );
     expect(getNotificationCategory("invoice:overdue:inv1:2026-11-13")).toBe(
       "invoice",
     );

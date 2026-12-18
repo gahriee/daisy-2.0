@@ -10,6 +10,7 @@ import {
 import { lockActiveDeviceForShare } from "@/server/auth/device";
 import { getDatabase } from "@/server/db/client";
 import type { DatabaseExecutor } from "@/server/db/owner-record";
+import { notifyOwnerPushSafe } from "@/server/notifications/web-push";
 import { allocateSyncSequence } from "@/server/sync/publish";
 import { verifyUploadedMaintenanceAttachments } from "./attachments";
 import type { MaintenanceRequestDto } from "./schemas";
@@ -87,7 +88,7 @@ export async function applyMaintenanceSyncOperation(input: {
         existingAttachmentCount,
       );
 
-  return db.$transaction(
+  const outcome = await db.$transaction(
     async (tx: DatabaseExecutor): Promise<MaintenanceSyncOutcomeDto> => {
       const device = await lockActiveDeviceForShare(
         tx,
@@ -286,4 +287,19 @@ export async function applyMaintenanceSyncOperation(input: {
     },
     { maxWait: 10_000, timeout: 25_000 },
   );
+
+  if (
+    op.type === "maintenance.create" &&
+    outcome.status === "applied" &&
+    outcome.request?.priority === "URGENT"
+  ) {
+    await notifyOwnerPushSafe(input.ownerUserId, {
+      title: "Urgent maintenance logged",
+      body: `Room ${outcome.request.roomNumber} needs urgent attention.`,
+      url: `/maintenance/${outcome.request.id}`,
+      tag: `maintenance-${outcome.request.id}`,
+    });
+  }
+
+  return outcome;
 }

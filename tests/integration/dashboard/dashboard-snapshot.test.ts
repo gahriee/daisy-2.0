@@ -685,7 +685,6 @@ describe("Dashboard operational snapshot integration", () => {
     expect(snapshot.staysToday.checkInsTodayCount).toBe(1);
     expect(snapshot.staysToday.checkOutsTodayCount).toBe(1);
     expect(snapshot.staysToday.boardingMoveInsTodayCount).toBe(1);
-    expect(snapshot.staysToday.boardingEndingSoonCount).toBe(1);
 
     expect(snapshot.maintenance.openCount).toBe(1);
     expect(snapshot.maintenance.urgentCount).toBe(1);

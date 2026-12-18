@@ -216,7 +216,6 @@ describe("tenants CRUD/sync and online-only TenantAssignment integration", () =>
           tenantId: tenant.id,
           bedId: transientBed.id,
           startDateManila: "2026-11-13",
-          endDateManila: "2026-11-18",
           monthlyRate: "4800",
           securityDeposit: "4800",
         },
@@ -230,7 +229,6 @@ describe("tenants CRUD/sync and online-only TenantAssignment integration", () =>
         tenantId: tenant.id,
         bedId: bedA.id,
         startDateManila: "2026-11-13",
-        endDateManila: "2026-11-18",
         monthlyRate: "4800",
         securityDeposit: "4800",
       },
@@ -252,7 +250,6 @@ describe("tenants CRUD/sync and online-only TenantAssignment integration", () =>
           tenantId: tenant.id,
           bedId: bedB.id,
           startDateManila: "2026-11-13",
-          endDateManila: "2026-12-13",
           monthlyRate: "4800",
           securityDeposit: "0",
         },
@@ -268,12 +265,12 @@ describe("tenants CRUD/sync and online-only TenantAssignment integration", () =>
       }),
     ).rejects.toBeInstanceOf(ConflictError);
 
-    // Ending-soon notification projects cleanly for assignment ending within 7 days.
+    // Open-ended assignments do not project planned-end-date notifications.
     const notifications = await listOwnerNotifications(state.ownerId);
     const endingNotif = notifications.find((n) =>
       n.key.startsWith(`assignment:ending:${assignment.id}:`),
     );
-    expect(endingNotif?.destination).toBe(`/tenants/${tenant.id}`);
+    expect(endingNotif).toBeUndefined();
 
     // Move out -> completes assignment, truncates Allocation, restores Bed A -> AVAILABLE.
     const completed = await moveOutTenantAssignment(
@@ -308,7 +305,6 @@ describe("tenants CRUD/sync and online-only TenantAssignment integration", () =>
         tenantId: tenant.id,
         bedId: bedB.id,
         startDateManila: "2026-12-01",
-        endDateManila: "2027-06-01",
         monthlyRate: "4800",
         securityDeposit: "4800",
       },

@@ -58,6 +58,24 @@ describe("billing Zod schemas", () => {
       unitAmount: "14.00",
     });
 
+    // Re-parsing normalized output (action -> service boundary) stays idempotent
+    expect(CreateManualInvoiceSchema.parse(valid)).toEqual(valid);
+
+    expect(
+      CreateManualInvoiceSchema.safeParse({
+        tenantId: VALID_UUID,
+        dueDateManila: "2026-11-15",
+        items: [
+          {
+            itemType: "UTILITY",
+            description: "Electricity sub-meter",
+            quantity: "0.00",
+            unitAmount: "14",
+          },
+        ],
+      }).success,
+    ).toBe(false);
+
     expect(
       CreateManualInvoiceSchema.safeParse({
         tenantId: VALID_UUID,

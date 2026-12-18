@@ -5,7 +5,6 @@ import {
   type MaintenanceCategoryValue,
 } from "@/features/maintenance/schemas";
 import {
-  addManilaDays,
   formatManilaDate,
   manilaDateTimeToUtc,
   toManilaDate,
@@ -30,43 +29,64 @@ export async function listOwnerNotifications(
   const db = getDatabase();
   const todayManila = toManilaDate(new Date());
   const todayStartUtc = manilaDateTimeToUtc(todayManila, "00:00");
-  const windowEndManila = addManilaDays(todayManila, 7);
-  const endingCutoffUtc = manilaDateTimeToUtc(
-    addManilaDays(windowEndManila, 1),
-    "00:00",
+
+  const [readRows, dismissedRows] = await Promise.all([
+    db.notificationRead.findMany({
+      where: { ownerUserId },
+      select: { notificationKey: true, readAt: true },
+    }),
+    db.notificationDismissal.findMany({
+      where: { ownerUserId },
+      select: { notificationKey: true },
+    }),
+  ]);
+
+  const dismissedKeys = new Set(
+    dismissedRows.map((row) => row.notificationKey),
   );
+  const readMap = new Map(
+    readRows.map((row) => [row.notificationKey, row.readAt.toISOString()]),
+  );
+
+  const dismissedBookingRequestIds: string[] = [];
+  const dismissedMaintenanceIds: string[] = [];
+  const dismissedResetEventIds: string[] = [];
+  let dismissedInvoiceCount = 0;
+
+  for (const key of dismissedKeys) {
+    if (key.startsWith("booking_request:pending:")) {
+      const id = key.slice("booking_request:pending:".length);
+      if (id) dismissedBookingRequestIds.push(id);
+    } else if (key.startsWith("maintenance:urgent:")) {
+      const id = key.slice("maintenance:urgent:".length);
+      if (id) dismissedMaintenanceIds.push(id);
+    } else if (key.startsWith("sec:")) {
+      const id = key.slice("sec:".length);
+      if (id) dismissedResetEventIds.push(id);
+    } else if (key.startsWith("invoice:overdue:")) {
+      dismissedInvoiceCount += 1;
+    }
+  }
+
+  const invoiceTake = Math.min(200, 25 + dismissedInvoiceCount);
 
   const [
     completedResets,
-    endingAssignments,
     overdueInvoices,
     pendingBookingRequests,
     urgentMaintenance,
-    readRows,
-    dismissedRows,
   ] = await Promise.all([
     db.securityEvent.findMany({
-      where: { ownerUserId, action: "RESET_COMPLETED" },
+      where: {
+        ownerUserId,
+        action: "RESET_COMPLETED",
+        ...(dismissedResetEventIds.length > 0
+          ? { id: { notIn: dismissedResetEventIds } }
+          : {}),
+      },
       orderBy: { createdAt: "desc" },
       take: 20,
       select: { id: true, createdAt: true },
-    }),
-    db.tenantAssignment.findMany({
-      where: {
-        ownerUserId,
-        status: "ACTIVE",
-        endDate: { lt: endingCutoffUtc },
-      },
-      orderBy: { endDate: "asc" },
-      take: 25,
-      select: {
-        id: true,
-        tenantId: true,
-        endDate: true,
-        updatedAt: true,
-        room: { select: { title: true } },
-        bed: { select: { number: true } },
-      },
     }),
     db.invoice.findMany({
       where: {
@@ -75,7 +95,7 @@ export async function listOwnerNotifications(
         dueDate: { lt: todayStartUtc },
       },
       orderBy: { dueDate: "asc" },
-      take: 25,
+      take: invoiceTake,
       select: {
         id: true,
         invoiceNumber: true,
@@ -86,7 +106,13 @@ export async function listOwnerNotifications(
       },
     }),
     db.bookingRequest.findMany({
-      where: { ownerUserId, status: "PENDING" },
+      where: {
+        ownerUserId,
+        status: "PENDING",
+        ...(dismissedBookingRequestIds.length > 0
+          ? { id: { notIn: dismissedBookingRequestIds } }
+          : {}),
+      },
       orderBy: { createdAt: "desc" },
       take: 25,
       select: {
@@ -105,6 +131,9 @@ export async function listOwnerNotifications(
         archivedAt: null,
         priority: "URGENT",
         status: { in: ["OPEN", "IN_PROGRESS"] },
+        ...(dismissedMaintenanceIds.length > 0
+          ? { id: { notIn: dismissedMaintenanceIds } }
+          : {}),
       },
       orderBy: { createdAt: "desc" },
       take: 25,
@@ -116,51 +145,21 @@ export async function listOwnerNotifications(
         bed: { select: { number: true } },
       },
     }),
-    db.notificationRead.findMany({
-      where: { ownerUserId },
-      select: { notificationKey: true, readAt: true },
-    }),
-    db.notificationDismissal.findMany({
-      where: { ownerUserId },
-      select: { notificationKey: true },
-    }),
   ]);
-
-  const dismissedKeys = new Set(
-    dismissedRows.map((row) => row.notificationKey),
-  );
-  const readMap = new Map(
-    readRows.map((row) => [row.notificationKey, row.readAt.toISOString()]),
-  );
 
   const items: OwnerNotification[] = [];
 
-  for (const assignment of endingAssignments) {
-    const endManila = toManilaDate(assignment.endDate);
-    const key = `assignment:ending:${assignment.id}:${endManila}`;
-    const readAt = readMap.get(key) ?? null;
-    const pastEnd = endManila < todayManila;
-    items.push({
-      key,
-      title: pastEnd
-        ? "Assignment past scheduled end date"
-        : "Tenant stay ending soon",
-      message: `${assignment.room.title} (Bed ${assignment.bed.number})\nScheduled to end ${formatManilaDate(endManila)}.`,
-      destination: `/tenants/${assignment.tenantId}`,
-      tone: pastEnd ? "warning" : "info",
-      createdAt: assignment.updatedAt.toISOString(),
-      read: readAt !== null,
-      readAt,
-    });
-  }
-
+  let overdueAdded = 0;
   for (const invoice of overdueInvoices) {
+    if (overdueAdded >= 25) break;
     const dueManila = toManilaDate(invoice.dueDate);
+    const key = `invoice:overdue:${invoice.id}:${dueManila}`;
+    if (dismissedKeys.has(key)) continue;
+    overdueAdded += 1;
     const balanceCentavos = subtractMoney(
       parseMoneyDecimal(invoice.totalAmount.toString()),
       parseMoneyDecimal(invoice.paidAmount.toString()),
     );
-    const key = `invoice:overdue:${invoice.id}:${dueManila}`;
     const readAt = readMap.get(key) ?? null;
     items.push({
       key,

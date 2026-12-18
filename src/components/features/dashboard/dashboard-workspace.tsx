@@ -199,31 +199,8 @@ function buildCurrentBookingRows(
       tone: "success",
       person: moveIn.tenantName,
       roomLabel: `Room ${moveIn.roomNumber}`,
-      detail: `Lease ends ${formatManilaDate(moveIn.endDateManila)}`,
+      detail: "Move-in today",
       href: `/tenants/${moveIn.tenantId}`,
-    });
-  }
-
-  for (const ending of snapshot.staysToday.boardingEndingSoon) {
-    if (ending.daysRemaining > 1) continue;
-    const overdueEnd = ending.daysRemaining < 0;
-    const dueToday = ending.daysRemaining === 0;
-    rows.push({
-      key: `ending-${ending.id}`,
-      category: overdueEnd
-        ? "Past end date"
-        : dueToday
-          ? "Ends today"
-          : "Ends tomorrow",
-      tone: overdueEnd || dueToday ? "warning" : "info",
-      person: ending.tenantName,
-      roomLabel: `Room ${ending.roomNumber}`,
-      detail: overdueEnd
-        ? `Ended ${formatManilaDate(ending.endDateManila)}`
-        : dueToday
-          ? "Scheduled move-out today"
-          : `Ends ${formatManilaDate(ending.endDateManila)}`,
-      href: `/tenants/${ending.tenantId}`,
     });
   }
 

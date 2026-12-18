@@ -94,7 +94,7 @@ const positiveQuantitySchema = z
   .trim()
   .min(1, "Enter a quantity.")
   .refine((val) => {
-    if (!/^\d+$/.test(val)) return false;
+    if (!/^\d+(?:\.00)?$/.test(val)) return false;
     return parseMoneyDecimal(val) > BigInt(0);
   }, "Enter a positive whole number.")
   .transform((val) => normalizeNonNegativeMoneyDecimal(val));

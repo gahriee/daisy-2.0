@@ -13,7 +13,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     assertSameOrigin(request);
     const ownerUserId = await requireOwnerUserId();
-    const raw = await readBoundedJson(request, 4096);
+    const raw = await readBoundedJson(request, 8192);
     const parsed = NotificationKeysBatchSchema.safeParse(raw);
     if (!parsed.success) {
       throw new ValidationError(

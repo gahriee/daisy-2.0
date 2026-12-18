@@ -67,12 +67,11 @@ describe("tenants, assignments, and sync contract schemas", () => {
     expect(parseEmergencyContact(null)).toEqual({ name: "", phone: "" });
   });
 
-  it("enforces startDateManila < endDateManila for tenant assignments", () => {
+  it("validates open-ended tenant assignments without a planned end date", () => {
     const bad = CreateTenantAssignmentSchema.safeParse({
       tenantId: randomUUID(),
       bedId: randomUUID(),
-      startDateManila: "2026-12-01",
-      endDateManila: "2026-12-01",
+      startDateManila: "2099-12-31",
       monthlyRate: "4500",
       securityDeposit: "4500",
     });
@@ -82,7 +81,6 @@ describe("tenants, assignments, and sync contract schemas", () => {
       tenantId: randomUUID(),
       bedId: randomUUID(),
       startDateManila: "2026-12-01",
-      endDateManila: "2027-06-01",
       monthlyRate: "4500",
       securityDeposit: "0",
     });

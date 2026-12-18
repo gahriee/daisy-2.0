@@ -9,12 +9,7 @@ export const NotificationKeysBatchSchema = z.object({
 export type NotificationTone = "info" | "warning" | "success";
 
 export type NotificationCategory =
-  | "settings"
-  | "assignment"
-  | "invoice"
-  | "booking_request"
-  | "maintenance"
-  | "security";
+  "invoice" | "booking_request" | "maintenance" | "security";
 
 export type OwnerNotification = {
   key: string;
@@ -31,8 +26,6 @@ export const NOTIFICATION_CATEGORY_LABELS: Record<
   NotificationCategory,
   string
 > = {
-  settings: "Settings",
-  assignment: "Tenancy",
   invoice: "Billing",
   booking_request: "Booking request",
   maintenance: "Maintenance",
@@ -46,8 +39,6 @@ export const NOTIFICATION_TONE_LABELS: Record<NotificationTone, string> = {
 };
 
 export function getNotificationCategory(key: string): NotificationCategory {
-  if (key.startsWith("settings:")) return "settings";
-  if (key.startsWith("assignment:")) return "assignment";
   if (key.startsWith("invoice:")) return "invoice";
   if (key.startsWith("booking_request:")) return "booking_request";
   if (key.startsWith("maintenance:")) return "maintenance";

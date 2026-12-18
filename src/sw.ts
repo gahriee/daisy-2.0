@@ -169,7 +169,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(title, {
       body,
       icon: "/brand/daisy-icon-light.png",
-      badge: "/icon.svg",
+      badge: "/brand/daisy-icon-mono.png",
       tag,
       data: { url },
     }),
