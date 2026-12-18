@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import {
   MorphingAura,
@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 
 type PublicBookingLoaderProps = {
   /**
-   * "intro" plays the cursive Daisy + tablet tap -> OK -> 5-star sequence once
+   * "intro" plays the cursive EM-EM + tablet tap -> OK -> 5-star sequence once
    * on `/book` entry and fades out to reveal the landing page.
    * "loading" loops cleanly inside Next.js `loading.tsx` while data streams.
    */
@@ -19,8 +19,111 @@ type PublicBookingLoaderProps = {
 };
 
 const INTRO_SEEN_STORAGE_KEY = "daisy_book_intro_seen";
-const INTRO_HOLD_MS = 2150;
+const INTRO_HOLD_MS = 2850;
 const INTRO_FADE_MS = 320;
+
+const FLOATING_DAISIES = [
+  {
+    left: "8%",
+    top: "18%",
+    size: 28,
+    delay: "0s",
+    duration: "5.2s",
+    sway: "16px",
+    opacity: 0.8,
+    leaves: true,
+  },
+  {
+    left: "16%",
+    top: "74%",
+    size: 34,
+    delay: "-1.4s",
+    duration: "6.4s",
+    sway: "-18px",
+    opacity: 0.72,
+    leaves: true,
+  },
+  {
+    left: "24%",
+    top: "32%",
+    size: 20,
+    delay: "-2.8s",
+    duration: "4.8s",
+    sway: "12px",
+    opacity: 0.65,
+    leaves: false,
+  },
+  {
+    left: "10%",
+    top: "50%",
+    size: 24,
+    delay: "-0.7s",
+    duration: "5.8s",
+    sway: "14px",
+    opacity: 0.7,
+    leaves: false,
+  },
+  {
+    left: "86%",
+    top: "20%",
+    size: 32,
+    delay: "-0.9s",
+    duration: "5.6s",
+    sway: "-16px",
+    opacity: 0.82,
+    leaves: true,
+  },
+  {
+    left: "78%",
+    top: "38%",
+    size: 22,
+    delay: "-2.1s",
+    duration: "5s",
+    sway: "14px",
+    opacity: 0.68,
+    leaves: false,
+  },
+  {
+    left: "88%",
+    top: "68%",
+    size: 30,
+    delay: "-3.2s",
+    duration: "6.2s",
+    sway: "-14px",
+    opacity: 0.76,
+    leaves: true,
+  },
+  {
+    left: "74%",
+    top: "82%",
+    size: 24,
+    delay: "-1.8s",
+    duration: "5.4s",
+    sway: "12px",
+    opacity: 0.64,
+    leaves: false,
+  },
+  {
+    left: "44%",
+    top: "12%",
+    size: 22,
+    delay: "-2.5s",
+    duration: "6s",
+    sway: "10px",
+    opacity: 0.62,
+    leaves: false,
+  },
+  {
+    left: "58%",
+    top: "86%",
+    size: 26,
+    delay: "-0.4s",
+    duration: "5.9s",
+    sway: "-12px",
+    opacity: 0.7,
+    leaves: true,
+  },
+] as const;
 
 /**
  * Natural white-petaled daisy with a golden-yellow center and small green
@@ -176,22 +279,51 @@ export function PublicBookingLoader({
       {/* Live WebGL silk-wave backdrop */}
       <WebGLAmbientField intensity={0.85} />
 
+      {/* Ambient floating daisies drifting across the loading screen */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[5] overflow-hidden"
+      >
+        {FLOATING_DAISIES.map((flower, idx) => (
+          <svg
+            key={idx}
+            viewBox="-16 -16 32 32"
+            width={flower.size}
+            height={flower.size}
+            fill="none"
+            className="book-loader-floating-daisy absolute"
+            style={
+              {
+                left: flower.left,
+                top: flower.top,
+                "--daisy-delay": flower.delay,
+                "--daisy-duration": flower.duration,
+                "--daisy-sway-x": flower.sway,
+                "--daisy-peak-opacity": String(flower.opacity),
+              } as CSSProperties
+            }
+          >
+            <DaisyBlossom cx={0} cy={0} scale={1} withLeaves={flower.leaves} />
+          </svg>
+        ))}
+      </div>
+
       <div className="relative z-10 flex w-full max-w-md flex-col items-center">
-        {/* Cursive primary-colored "daisy" with blooming daisies positioned cleanly above the circular aura */}
+        {/* Cursive primary-colored "EM-EM" with blooming daisies positioned cleanly above the circular aura */}
         <svg
-          viewBox="90 8 245 94"
+          viewBox="84 8 280 90"
           fill="none"
           aria-hidden="true"
           className={cn(
-            "relative z-20 mb-2 h-auto w-[225px] sm:w-[265px]",
+            "relative z-20 mb-2 h-auto w-[245px] sm:w-[290px]",
             isLoop ? "book-loader-loop" : "book-loader-once",
           )}
         >
-          {/* Self-drawing cursive "daisy" script in primary Rausch crimson */}
+          {/* Self-drawing cursive "EM-EM" calligraphy in primary Rausch crimson */}
           <g className="book-loader-script-group">
-            {/* d */}
+            {/* E */}
             <path
-              d="M 104 68 C 112 65, 120 58, 128 52 C 119 54, 114 67, 124 72 C 134 77, 148 59, 154 32 C 158 17, 151 15, 147 28 C 143 46, 139 67, 149 72 C 156 75, 163 67, 169 57"
+              d="M 131 32 C 129 22, 114 21, 107 31 C 101 40, 108 49, 123 49 C 110 49, 98 56, 100 67 C 102 77, 120 78, 134 66"
               stroke="#e00b41"
               strokeWidth="4.2"
               strokeLinecap="round"
@@ -199,9 +331,9 @@ export function PublicBookingLoader({
               pathLength={1}
               className="book-loader-daisy-stroke book-loader-daisy-s1"
             />
-            {/* a */}
+            {/* M */}
             <path
-              d="M 188 53 C 178 47, 166 56, 168 66 C 170 75, 182 74, 190 60 C 192 56, 193 52, 194 50 C 192 58, 191 68, 197 72 C 203 75, 210 66, 216 55"
+              d="M 136 66 C 142 52, 146 35, 151 26 C 154 42, 159 56, 164 65 C 169 52, 175 36, 180 26 C 183 44, 185 63, 190 73 C 193 77, 198 73, 203 66"
               stroke="#e00b41"
               strokeWidth="4.2"
               strokeLinecap="round"
@@ -209,9 +341,9 @@ export function PublicBookingLoader({
               pathLength={1}
               className="book-loader-daisy-stroke book-loader-daisy-s2"
             />
-            {/* i */}
+            {/* - */}
             <path
-              d="M 216 55 C 218 50, 220 49, 219 56 C 217 65, 218 72, 224 73 C 230 74, 238 66, 244 54"
+              d="M 209 53 C 216 50, 224 54, 231 51"
               stroke="#e00b41"
               strokeWidth="4.2"
               strokeLinecap="round"
@@ -219,9 +351,9 @@ export function PublicBookingLoader({
               pathLength={1}
               className="book-loader-daisy-stroke book-loader-daisy-s3"
             />
-            {/* s */}
+            {/* E */}
             <path
-              d="M 244 54 C 248 48, 256 47, 257 53 C 258 59, 261 67, 254 73 C 247 78, 238 73, 242 67 C 246 61, 257 65, 268 55"
+              d="M 271 32 C 269 22, 254 21, 247 31 C 241 40, 248 49, 263 49 C 250 49, 238 56, 240 67 C 242 77, 260 78, 274 66"
               stroke="#e00b41"
               strokeWidth="4.2"
               strokeLinecap="round"
@@ -229,9 +361,9 @@ export function PublicBookingLoader({
               pathLength={1}
               className="book-loader-daisy-stroke book-loader-daisy-s4"
             />
-            {/* y + flourish */}
+            {/* M + flourish */}
             <path
-              d="M 268 55 C 272 49, 274 55, 272 64 C 270 72, 278 75, 287 63 C 292 56, 295 49, 296 48 C 292 63, 286 81, 278 90 C 271 97, 264 91, 270 83 C 278 73, 298 67, 316 58"
+              d="M 276 66 C 282 52, 286 35, 291 26 C 294 42, 299 56, 304 65 C 309 52, 315 36, 320 26 C 323 44, 325 63, 330 73 C 334 78, 342 71, 350 61"
               stroke="#e00b41"
               strokeWidth="4.2"
               strokeLinecap="round"
@@ -240,48 +372,48 @@ export function PublicBookingLoader({
               className="book-loader-daisy-stroke book-loader-daisy-s5"
             />
 
-            {/* Blooming white & yellow daisies all over the cursive "daisy" */}
+            {/* Blooming white & yellow daisies along the cursive "EM-EM" */}
             <DaisyBlossom
-              cx={116}
-              cy={58}
-              scale={0.78}
+              cx={112}
+              cy={26}
+              scale={0.86}
               className="book-loader-flower book-loader-flower-1"
             />
             <DaisyBlossom
-              cx={150}
-              cy={25}
-              scale={0.96}
+              cx={151}
+              cy={24}
+              scale={0.94}
               className="book-loader-flower book-loader-flower-2"
             />
             <DaisyBlossom
-              cx={181}
-              cy={70}
+              cx={164}
+              cy={67}
               scale={0.72}
               withLeaves={false}
               className="book-loader-flower book-loader-flower-2"
             />
             <DaisyBlossom
               cx={220}
-              cy={37}
-              scale={0.9}
+              cy={52}
+              scale={0.88}
               className="book-loader-flower book-loader-flower-3"
             />
             <DaisyBlossom
-              cx={256}
-              cy={47}
-              scale={0.82}
+              cx={254}
+              cy={26}
+              scale={0.86}
               className="book-loader-flower book-loader-flower-4"
             />
             <DaisyBlossom
-              cx={271}
-              cy={87}
-              scale={0.76}
+              cx={320}
+              cy={24}
+              scale={0.92}
               className="book-loader-flower book-loader-flower-5"
             />
             <DaisyBlossom
-              cx={314}
-              cy={57}
-              scale={0.95}
+              cx={348}
+              cy={60}
+              scale={0.94}
               className="book-loader-flower book-loader-flower-5"
             />
           </g>
